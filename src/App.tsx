@@ -782,14 +782,6 @@ function LevelPage({ role, selectedStation }: { role: Role; selectedStation: Sel
 function ReportsPage() { const [message, setMessage] = useState(''); const download = async (path: string, filename: string) => { try { const headers = new Headers(); const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]; if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf)); const response = await fetch(`${backendUrl}${path}`, { credentials: 'include', headers }); if (!response.ok) throw new Error(`Export failed (${response.status})`); const blob = await response.blob(); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url); setMessage(`${filename} downloaded.`) } catch (error) { setMessage(error instanceof Error ? error.message : 'Export failed. Sign in and try again.') } }; return <><div className="demo-banner"><CircleHelp size={15} /><span><strong>Report workspace</strong> Exports use approved stored observations and include the current data limitations.</span></div><PageHeader eyebrow="Documents · reports" title="Reports and exports" description="Download the selected approved measurements as CSV or PDF." action={<button className="button primary" onClick={() => download('/api/reports/summary.pdf', 'aquasense-summary.pdf')}><FileText size={15} /> Generate PDF</button>} /><div className="report-summary"><MetricCard label="PDF report" value="Ready" detail="Approved data and limitations" icon={<FileText size={17} />} /><MetricCard label="CSV export" value="Ready" detail="Measurement rows" icon={<Cloud size={17} />} /><MetricCard label="Access" value="Protected" detail="Requires signed-in account" icon={<Check size={17} />} /></div><section className="panel reports-table"><div className="panel-heading"><div><div className="eyebrow">Machine-readable export</div><h2>Approved measurement data</h2></div><button className="text-button" onClick={() => download('/api/reports/measurements.csv', 'aquasense-measurements.csv')}>Export CSV <ArrowUpRight size={14} /></button></div><div className="empty-module"><FileText size={22} className="cyan-icon" /><p>Exports are generated from backend data, not hardcoded preview rows.</p></div>{message && <div className="form-message success"><CheckCircle2 size={15} />{message}</div>}</section></> }
  function SettingsPage({ role, onRoleChange, theme, onThemeChange, location, geoStatus, requestLocation }: { role: Role; onRoleChange: (role: Role) => void; theme: Theme; onThemeChange: (theme: Theme) => void; location: LiveLocation | null; geoStatus: 'idle' | 'requesting' | 'granted' | 'denied'; requestLocation: () => void }) { return <><PageHeader eyebrow="System · settings" title="Settings" description="Configure account access, location sharing, and model defaults." /><section className="panel account-settings-card"><div className="panel-heading"><div><div className="eyebrow">Account and location</div><h2>Sharing controls</h2></div><span className="quality-badge good"><span className="status-dot green" />{role === 'admin' ? 'Admin' : 'User'}</span></div><div className="account-settings-grid"><div><span className="eyebrow">Role</span><div className="role-switch inline"><button className={role === 'user' ? 'selected' : ''} onClick={() => onRoleChange('user')}><Radio size={14} />User</button><button className={role === 'admin' ? 'selected' : ''} onClick={() => onRoleChange('admin')}><ShieldCheck size={14} />Admin</button></div></div><div><span className="eyebrow">Background</span><div className="theme-switch inline"><button className={theme === 'light' ? 'selected' : ''} onClick={() => onThemeChange('light')}><Sun size={14} />Bright</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => onThemeChange('dark')}><Moon size={14} />Dark</button></div></div><div><span className="eyebrow">Live site location</span><strong className="setting-location">{location ? formatCoordinates(location) : 'Not connected'}</strong><button className="text-button" onClick={requestLocation}><MapPinned size={14} /> {geoStatus === 'requesting' ? 'Requesting' : 'Use current location'}</button></div></div><div className="setting-note"><MapPinned size={15} />User submissions include the current browser location so an admin can review where the test was performed.</div></section><div className="settings-grid"><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Model information</div><h2>Inference contract</h2></div><span className="quality-badge good"><span className="status-dot green" />Trained profile</span></div><div className="setting-row"><span>Model version</span><strong>{modelProfile.version}</strong></div><div className="setting-row"><span>Expected features</span><strong>{modelProfile.featureOrder.length} parameters</strong></div><div className="setting-row"><span>Feature order</span><strong className="mono">{modelProfile.featureOrder.join(' → ')}</strong></div><div className="setting-row"><span>Output labels</span><strong>{modelProfile.classes.join(' · ')}</strong></div><div className="setting-note"><CircleHelp size={15} />{modelProfile.source}. The labels are derived from a screening formula, not laboratory-confirmed classes.</div></section><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Quality parameters</div><h2>Configured inputs</h2></div><button className="icon-button"><MoreHorizontal size={17} /></button></div>{parameterConfig.map((config) => <div className="setting-row" key={config.key}><span><span className="setting-name-dot" style={{ background: config.color }} />{config.name}</span><strong>{config.unit} · valid {config.min}–{config.max}</strong></div>)}<div className="setting-note"><SlidersHorizontal size={15} />Parameter configuration drives tiles, validation, feature vectors, and report tables.</div></section><section className="panel settings-panel wide"><div className="panel-heading"><div><div className="eyebrow">Reference standards</div><h2>Screening limits</h2></div><button className="button ghost small">Edit limits</button></div><p className="settings-copy">Current reference: configurable BIS IS 10500 profile. Verify limits against the current standard before making health-critical decisions.</p><div className="standards-table"><div className="table-row table-head"><span>Parameter</span><span>Unit</span><span>Good range</span><span>Review above</span></div>{parameterConfig.map((config) => <div className="table-row" key={config.key}><span>{config.name}</span><span className="muted-cell">{config.unit}</span><span className="mono">≤ {config.standard.good}</span><span className="mono">&gt; {config.standard.warn}</span></div>)}</div></section></div></> }
 
-function SettingsPageV2({ account, theme, onThemeChange, location, geoStatus, requestLocation, onSignOut }: { account: Account; theme: Theme; onThemeChange: (theme: Theme) => void; location: LiveLocation | null; geoStatus: 'idle' | 'requesting' | 'granted' | 'denied'; requestLocation: () => void; onSignOut: () => void }) {
-  return <><PageHeader eyebrow="System · settings" title="Settings" description="Configure account access, location sharing, and model defaults." /><section className="panel account-settings-card"><div className="panel-heading"><div><div className="eyebrow">Account and location</div><h2>Sharing controls</h2></div><span className="quality-badge good"><span className="status-dot green" />{account.role === 'admin' ? 'Admin' : 'User'}</span></div><div className="account-settings-grid"><div><span className="eyebrow">Account</span><strong className="setting-location">{account.name}</strong><span className="muted-cell">{account.email}</span></div><div><span className="eyebrow">Background</span><div className="theme-switch inline"><button className={theme === 'light' ? 'selected' : ''} onClick={() => onThemeChange('light')}><Sun size={14} />Bright</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => onThemeChange('dark')}><Moon size={14} />Dark</button></div></div><div><span className="eyebrow">Live site location</span><strong className="setting-location">{location ? formatCoordinates(location) : 'Not connected'}</strong><button className="text-button" onClick={requestLocation}><MapPinned size={14} /> {geoStatus === 'requesting' ? 'Requesting' : 'Use current location'}</button></div></div><div className="setting-note"><MapPinned size={15} />User submissions include the current browser location so an admin can review where the test was performed.</div><button className="button ghost small settings-signout" onClick={onSignOut}><LogOut size={14} /> Sign out</button></section><div className="settings-grid"><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Model information</div><h2>Inference contract</h2></div><span className="quality-badge good"><span className="status-dot green" />Trained profile</span></div><div className="setting-row"><span>Model version</span><strong>{modelProfile.version}</strong></div><div className="setting-row"><span>Expected features</span><strong>{modelProfile.featureOrder.length} parameters</strong></div><div className="setting-row"><span>Feature order</span><strong className="mono">{modelProfile.featureOrder.join(' → ')}</strong></div><div className="setting-row"><span>Output labels</span><strong>{modelProfile.classes.join(' · ')}</strong></div><div className="setting-note"><CircleHelp size={15} />{modelProfile.source}. The labels are derived from a screening formula, not laboratory-confirmed classes.</div></section><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Quality parameters</div><h2>Configured inputs</h2></div><button className="icon-button"><MoreHorizontal size={17} /></button></div>{parameterConfig.map((config) => <div className="setting-row" key={config.key}><span><span className="setting-name-dot" style={{ background: config.color }} />{config.name}</span><strong>{config.unit} · valid {config.min}–{config.max}</strong></div>)}<div className="setting-note"><SlidersHorizontal size={15} />Parameter configuration drives tiles, validation, feature vectors, and report tables.</div></section><section className="panel settings-panel wide"><div className="panel-heading"><div><div className="eyebrow">Reference standards</div><h2>Screening limits</h2></div><button className="button ghost small">Edit limits</button></div><p className="settings-copy">Current reference: configurable BIS IS 10500 profile. Verify limits against the current standard before making health-critical decisions.</p><div className="standards-table"><div className="table-row table-head"><span>Parameter</span><span>Unit</span><span>Good range</span><span>Review above</span></div>{parameterConfig.map((config) => <div className="table-row" key={config.key}><span>{config.name}</span><span className="muted-cell">{config.unit}</span><span className="mono">≤ {config.standard.good}</span><span className="mono">&gt; {config.standard.warn}</span></div>)}</div></section></div></>
-}
-
-type StationOption = { id: string; name: string; state?: string | null; district?: string | null }
-type SubmissionRecord = { id: string; station_id: string; device_id?: string | null; measurement_at: string; submitted_at?: string | null; status: string; source: string; measurement_method: string; remarks?: string | null; groundwater?: Record<string, unknown> | null; quality?: Record<string, unknown> | null; validation_warnings: { severity: string; detail: string }[]; review_feedback?: string | null; version: number }
-type DeviceReviewRecord = { id: string; device_id: string; timestamp: string; distance_cm?: number | null; water_level_percent?: number | null; water_depth_cm?: number | null; quality_status: string; station_id?: string | null; site_latitude?: number | null; site_longitude?: number | null }
-
 function SubmitMonitoringPage({ account, location, requestLocation, onSelectLocation, onSubmitted }: { account: Account; location: LiveLocation | null; requestLocation: () => void; onSelectLocation: (location: LiveLocation) => void; onSubmitted: () => void }) {
   const [stations, setStations] = useState<StationOption[]>([])
   const [stationId, setStationId] = useState('')
@@ -1088,19 +1080,6 @@ function DevicesStationsPage({ role, location, selectedStation }: { role: Role; 
 
 
 
-function ProfilePage({ account, onAccountUpdate }: { account: Account; onAccountUpdate: (patch: Partial<Account>) => void }) {
-  const [name, setName] = useState(account.name)
-  const [saved, setSaved] = useState(false)
-  const [verificationCode, setVerificationCode] = useState('')
-  const [verificationChannel, setVerificationChannel] = useState<'email' | 'mobile'>('email')
-  const [verificationMessage, setVerificationMessage] = useState('')
-  const [verificationError, setVerificationError] = useState('')
-  const requestCode = async () => { try { const result = await apiFetch<{ message: string; development_code?: string }>('/api/verification/request', { method: 'POST', body: JSON.stringify({ channel: verificationChannel }) }); setVerificationMessage(result.development_code ? `${result.message} Development code: ${result.development_code}` : result.message); setVerificationError('') } catch (error) { setVerificationError(error instanceof Error ? error.message : 'Unable to request verification.') } }
-  const confirmCode = async () => { try { const result = await apiFetch<{ email_verified: boolean; mobile_verified: boolean }>('/api/verification/confirm', { method: 'POST', body: JSON.stringify({ channel: verificationChannel, code: verificationCode }) }); onAccountUpdate({ emailVerified: result.email_verified, mobileVerified: result.mobile_verified }); setVerificationMessage(`${verificationChannel === 'email' ? 'Email' : 'Mobile'} verified.`); setVerificationError('') } catch (error) { setVerificationError(error instanceof Error ? error.message : 'Unable to verify contact.') } }
-  const saveProfile = async () => { try { const result = await apiFetch<{ name: string }>('/api/profile', { method: 'PATCH', body: JSON.stringify({ name: name.trim() || account.name }) }); onAccountUpdate({ name: result.name }); setSaved(true); setVerificationError('') } catch (error) { setVerificationError(error instanceof Error ? error.message : 'Profile save failed.'); setSaved(false) } }
-  return <><PageHeader eyebrow="Account · profile" title="User profile" description="Manage identity, contact verification and the permissions assigned to this account." /><div className="profile-grid"><section className="panel module-card profile-card"><div className="profile-avatar">{account.role === 'admin' ? 'AD' : 'US'}</div><div className="profile-fields"><label>Full name<input value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email address<input value={account.email} disabled /></label><label>Mobile number<input value={account.mobileNumber || 'Not provided'} disabled /></label><div className="profile-role"><span className="eyebrow">Role and access</span><strong>{account.role === 'admin' ? 'Administrator' : 'Standard user'}</strong><span>{account.role === 'admin' ? 'Can manage users, stations, submissions and system health.' : 'Can submit readings and review your own history.'}</span></div><button className="button primary" onClick={saveProfile}><Save size={14} />{saved ? 'Profile saved' : 'Save profile'}</button></div></section><section className="panel module-card verification-panel"><div className="panel-heading"><div><div className="eyebrow">Contact verification</div><h2>Verify delivery channels</h2></div><UserCheck size={18} className="cyan-icon" /></div><VerificationRow label="Email" value={account.email} verified={Boolean(account.emailVerified)} /><VerificationRow label="Mobile" value={account.mobileNumber || 'Not provided'} verified={Boolean(account.mobileVerified)} /><div className="verification-actions"><select value={verificationChannel} onChange={(event) => setVerificationChannel(event.target.value as 'email' | 'mobile')}><option value="email">Email verification</option><option value="mobile">Mobile verification</option></select><button className="button ghost" onClick={requestCode}><Send size={14} /> Request code</button><input aria-label="Verification code" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value)} placeholder="6-digit code" maxLength={6} /><button className="button primary" onClick={confirmCode}><Check size={14} /> Confirm</button></div>{verificationMessage && <div className="form-message success"><CheckCircle2 size={15} />{verificationMessage}</div>}{verificationError && <div className="form-message error"><AlertTriangle size={15} />{verificationError}</div>}<div className="setting-note"><ShieldCheck size={15} />Contact details remain unverified until the code is confirmed. Provider delivery is simulated only in development mode.</div></section></div></>
-}
-
 function VerificationRow({ label, value, verified }: { label: string; value: string; verified: boolean }) { return <div className="verification-row"><span>{label}</span><strong>{value}</strong><span className={`submission-status ${verified ? 'approved' : 'unverified'}`}>{verified ? 'Verified' : 'Unverified'}</span></div> }
 
 function AdminPage({ accounts, currentAccountId }: { accounts: Account[]; currentAccountId: string }) {
@@ -1125,133 +1104,6 @@ function MiniStat({ label, value, status }: { label: string; value: string; stat
 function AlertItem({ title, meta, tone }: { title: string; meta: string; tone: string }) { return <div className="alert-item"><span className={`alert-icon ${tone}`}><AlertTriangle size={14} /></span><div><strong>{title}</strong><span>{meta}</span></div><ChevronDown size={14} className="muted-icon" /></div> }
 function AlertTableRow({ title, site, time, severity, state, tone }: { title: string; site: string; time: string; severity: string; state: string; tone: string }) { return <div className="table-row"><span className="alert-title"><span className={`alert-icon ${tone}`}><AlertTriangle size={13} /></span><strong>{title}</strong></span><span>{site}</span><span className="muted-cell">{time}</span><span><span className={`severity ${tone}`}>{severity}</span></span><span><span className={`state ${state.toLowerCase()}`}>{state}</span></span><button className="icon-button"><MoreHorizontal size={16} /></button></div> }
 function ReportRow({ name, site, time, classification }: { name: string; site: string; time: string; classification: string }) { return <div className="table-row"><span className="report-name"><FileText size={16} /><strong>{name}</strong></span><span>{site}</span><span className="muted-cell">{time}</span><span className="quality-cell">{classification}</span><span className="file-type">PDF</span><button className="icon-button"><MoreHorizontal size={16} /></button></div> }
-
-function AuthScreen({ accounts, onAuthenticated }: { accounts: Account[]; onAuthenticated: (account: Account) => void }) {
-  const initialResetToken = new URLSearchParams(window.location.search).get('reset_token') || ''
-  const [mode, setMode] = useState<AuthMode>(initialResetToken ? 'forgot' : 'signin')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [mobileNumber, setMobileNumber] = useState('')
-  const [password, setPassword] = useState('')
-  const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [reminderConsent, setReminderConsent] = useState(false)
-  const [resetToken, setResetToken] = useState(initialResetToken)
-  const [recoveryChannel, setRecoveryChannel] = useState<'email' | 'sms'>('email')
-  const [recoveryOtp, setRecoveryOtp] = useState('')
-  const [recoveryRequested, setRecoveryRequested] = useState(Boolean(initialResetToken))
-  const [error, setError] = useState('')
-
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const normalizedEmail = email.trim().toLowerCase()
-    if (!normalizedEmail && !(mode === 'forgot' && resetToken && recoveryChannel === 'email')) {
-      setError('Enter your email to continue.')
-      return
-    }
-    if (mode === 'forgot') {
-      if (!resetToken) {
-        try {
-          const headers = new Headers({ 'Content-Type': 'application/json' })
-          const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-          if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
-          const response = await fetch(`${backendUrl}/api/auth/forgot-password`, { method: 'POST', headers, body: JSON.stringify({ email: normalizedEmail, channel: recoveryChannel }), credentials: 'include' })
-          const data = await response.json().catch(() => ({})) as { message?: string; development_token?: string; development_otp?: string; detail?: string }
-          if (!response.ok) throw new Error(data.detail || 'Unable to start password reset')
-          setResetToken(data.development_token || '')
-          // In production the OTP is delivered by SMS, so keep the input visible
-          // even though the API intentionally does not return the code.
-          setRecoveryOtp(data.development_otp || '      ')
-          setRecoveryRequested(true)
-          setError(data.message || 'Reset instructions have been requested.')
-        } catch (forgotError) {
-          setError(forgotError instanceof TypeError ? 'Password reset needs the FastAPI backend and an email provider.' : forgotError instanceof Error ? forgotError.message : 'Unable to start password reset')
-        }
-        return
-      }
-      if (password.length < 8) {
-        setError('Use a new password with at least 8 characters.')
-        return
-      }
-      try {
-          const headers = new Headers({ 'Content-Type': 'application/json' })
-          const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-          if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
-        const endpoint = recoveryChannel === 'sms' ? '/api/auth/reset-password-sms' : '/api/auth/reset-password'
-        const resetBody = recoveryChannel === 'sms' ? { email: normalizedEmail, otp: recoveryOtp, new_password: password } : { token: resetToken, new_password: password }
-        const response = await fetch(`${backendUrl}${endpoint}`, { method: 'POST', headers, body: JSON.stringify(resetBody), credentials: 'include' })
-        const data = await response.json().catch(() => ({})) as { message?: string; detail?: string }
-        if (!response.ok) throw new Error(data.detail || 'Unable to reset password')
-        setMode('signin')
-        setResetToken('')
-        setRecoveryOtp('')
-        setPassword('')
-        setError(data.message || 'Password updated. Sign in with the new password.')
-      } catch (resetError) {
-        setError(resetError instanceof TypeError ? 'Password reset needs the FastAPI backend.' : resetError instanceof Error ? resetError.message : 'Unable to reset password')
-      }
-      return
-    }
-    if (!password) {
-      setError('Enter your password to continue.')
-      return
-    }
-    if (mode === 'signup') {
-      if (!name.trim()) {
-        setError('Enter a name for this account.')
-        return
-      }
-      if (!/^\+?[1-9][\d\s().-]{7,18}$/.test(mobileNumber.trim())) {
-        setError('Enter a mobile number with country code, for example +919876543210.')
-        return
-      }
-      if (password.length < 8 || password !== passwordConfirmation) {
-        setError('Use at least 8 characters and make both passwords match.')
-        return
-      }
-      if (accounts.some((account) => account.email === normalizedEmail)) {
-        setError('An account with this email already exists. Sign in instead.')
-        return
-      }
-      try {
-        const result = await backendAuth('signup', { name: name.trim(), email: normalizedEmail, mobile_number: mobileNumber.trim(), password, password_confirmation: passwordConfirmation, reminder_consent: String(reminderConsent), preferred_reminder_channel: 'email', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata' })
-        const account: Account = { ...accountFromBackend(result.user), lastLocation: null }
-        onAuthenticated(account)
-        return
-      } catch (backendError) {
-        if (!(backendError instanceof TypeError)) {
-          setError(backendError instanceof Error ? backendError.message : 'Unable to create the backend account.')
-          return
-        }
-      }
-      setError('Backend is unavailable. Local account creation is disabled so passwords are never stored in the browser.')
-      return
-    }
-    try {
-      const result = await backendAuth('signin', { email: normalizedEmail, password })
-      const account: Account = { ...accountFromBackend(result.user), lastLocation: null }
-      onAuthenticated(account)
-      return
-    } catch (backendError) {
-      setError(backendError instanceof TypeError ? 'Backend is unavailable. Start FastAPI before signing in.' : backendError instanceof Error ? backendError.message : 'Unable to sign in to the backend.')
-    }
-  }
-
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode)
-    setError('')
-  }
-
-  const openDemoWorkspace = () => {
-    onAuthenticated({
-      id: 'demo-admin', name: 'Presentation Admin', email: 'demo@aquasense.local',
-      mobileNumber: '+910000000000', emailVerified: true, mobileVerified: true,
-      reminderConsent: false, preferredReminderChannel: 'email', timezone: 'Asia/Kolkata',
-      role: 'admin', lastLocation: null,
-    })
-  }
-
-  return <main className="auth-shell"><section className="auth-hero"><div className="brand-mark large"><Waves size={19} /></div><div className="eyebrow">Aquasense ai · water intelligence</div><h1>Evidence for every<br /><span>water decision.</span></h1><p>Field-ready monitoring for groundwater teams. Submit validated observations, retain the original record, and keep review boundaries clear.</p><div className="auth-feature-row"><span><MapPinned size={15} />Site-aware submissions</span><span><ShieldCheck size={15} />Auditable review</span><span><Users size={15} />Team permissions</span></div></section><section className="auth-card"><div className="auth-card-header"><div><div className="eyebrow">{mode === 'signin' ? 'RETURNING OPERATOR' : mode === 'signup' ? 'NEW OPERATOR' : 'RESET ACCESS'}</div><h2>{mode === 'signin' ? 'Sign in to AquaSense AI' : mode === 'signup' ? 'Create your AquaSense account' : 'Reset your password'}</h2></div><div className="auth-logo-badge"><Droplets size={17} /></div></div><p className="auth-subtitle">{mode === 'signin' ? 'Use your account to open the monitoring workspace.' : mode === 'signup' ? 'Create an account with verified contact details for weekly reminders.' : 'Choose email link recovery or SMS OTP recovery.'}</p><form className="auth-form" onSubmit={submit}>{mode === 'signup' && <><label>Full name<input className="auth-input" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your full name" /></label><label>Mobile number<input className="auth-input" type="tel" autoComplete="tel" value={mobileNumber} onChange={(event) => setMobileNumber(event.target.value)} placeholder="+91 98765 43210" /></label></>}{mode === 'forgot' && !resetToken && <label>Recovery method<select className="auth-input" value={recoveryChannel} onChange={(event) => setRecoveryChannel(event.target.value as 'email' | 'sms')}><option value="email">Send reset link to registered email</option><option value="sms">Send OTP to registered mobile</option></select></label>}<label>Email address<input className="auth-input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></label>{mode === 'forgot' && recoveryChannel === 'sms' && recoveryOtp && <label>SMS OTP<input className="auth-input" inputMode="numeric" maxLength={6} value={recoveryOtp} onChange={(event) => setRecoveryOtp(event.target.value)} placeholder="6-digit OTP" /></label>}{mode === 'forgot' && recoveryChannel === 'email' && resetToken && <label>Reset link token<input className="auth-input" value={resetToken} onChange={(event) => setResetToken(event.target.value)} placeholder="Open the emailed reset link" /></label>}{(mode !== 'forgot' || resetToken || (recoveryChannel === 'sms' && recoveryOtp)) && <label>{mode === 'forgot' ? 'New password' : 'Password'}<input className="auth-input" type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /></label>}{mode === 'signup' && <label>Confirm password<input className="auth-input" type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} placeholder="Repeat your password" /></label>}{mode === 'signup' && <label className="consent-field"><input type="checkbox" checked={reminderConsent} onChange={(event) => setReminderConsent(event.target.checked)} /><span>I consent to optional weekly monitoring reminders by email. I can change this later.</span></label>}{error && <p className="auth-error" role="alert">{error}</p>}<button className="auth-submit" type="submit">{mode === 'signin' ? <><LogIn size={16} /> Sign in</> : mode === 'signup' ? <><UserPlus size={16} /> Create account</> : (resetToken || recoveryOtp) ? <><ShieldCheck size={16} /> Reset password</> : <><LogIn size={16} /> Send recovery instructions</>}</button></form>{mode === 'signin' && <button className="button ghost demo-access" type="button" onClick={openDemoWorkspace}><Play size={15} /> Open presentation demo</button>}<div className="auth-divider"><span>{mode === 'forgot' ? 'Remembered your password?' : mode === 'signin' ? 'New to the workspace?' : 'Already have an account?'}</span><button className="auth-toggle" onClick={() => switchMode(mode === 'forgot' ? 'signin' : mode === 'signin' ? 'signup' : 'signin')}>{mode === 'forgot' || mode === 'signup' ? 'Sign in instead' : 'Create an account'}</button></div>{mode !== 'forgot' && <button className="auth-toggle auth-forgot-link" onClick={() => { setMode('forgot'); setError(''); setResetToken(''); setRecoveryOtp('') }}>Forgot password?</button>}<p className="auth-note"><ShieldCheck size={14} /> Demo mode is clearly labelled and uses no real account or backend data. Use the backend sign-in when Railway is available.</p></section></main>
-}
 
 function RootApp() {
   const [accounts, setAccounts] = useState<Account[]>([])
