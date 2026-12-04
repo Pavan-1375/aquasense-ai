@@ -68,6 +68,7 @@ import PrivacyTermsPageView from './pages/PrivacyTermsPage'
 import AccessDeniedPageView from './pages/AccessDeniedPage'
 import ProfilePageView from './pages/ProfilePage'
 import SettingsPageView from './pages/SettingsPage'
+import AuthPageView from './pages/AuthPage'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
 import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
@@ -1302,7 +1303,7 @@ function RootApp() {
   }
 
   if (!sessionRestored) return <main className="auth-shell"><section className="auth-card"><div className="eyebrow">AquaSense AI</div><h2>Restoring secure session…</h2><p className="auth-subtitle">Checking your sign-in with the API.</p></section></main>
-  if (!currentAccount) return <AuthScreen accounts={accounts} onAuthenticated={authenticate} />
+  if (!currentAccount) return <AuthPageView accounts={accounts} onAuthenticated={authenticate} />
   return <App accounts={accounts} currentAccount={currentAccount} onAccountUpdate={updateAccount} onSignOut={signOut} />
 }
 
