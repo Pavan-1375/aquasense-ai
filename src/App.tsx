@@ -69,6 +69,9 @@ import AccessDeniedPageView from './pages/AccessDeniedPage'
 import ProfilePageView from './pages/ProfilePage'
 import SettingsPageView from './pages/SettingsPage'
 import AuthPageView from './pages/AuthPage'
+import DevicesPageView from './pages/DevicesPage'
+import LiveMonitoringPageView from './pages/LiveMonitoringPage'
+import GroundwaterPageView from './pages/GroundwaterPage'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
 import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
@@ -375,14 +378,14 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
         <div className="content-wrap">
           {(['level', 'history', 'devices', 'map'] as Page[]).includes(page) && selectedStation && <StationContextPanel station={selectedStation} />}
           {page === 'overview' && <OverviewPage navigate={navigate} prediction={prediction} dashboard={dashboard} values={values} location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSelectStation={selectStation} role={currentAccount.role} updates={updates} onReviewUpdate={reviewUpdate} accounts={accounts} />}
-          {page === 'live' && <LiveMonitoringPage location={location} geoStatus={geoStatus} requestLocation={requestLocation} role={currentAccount.role} />}
+          {page === 'live' && <LiveMonitoringPageView location={location} geoStatus={geoStatus} requestLocation={requestLocation} role={currentAccount.role} PageHeader={PageHeader} />}
           {page === 'quality' && <QualityPage values={values} setValues={setValues} prediction={prediction} isLive={isLive} setIsLive={setIsLive} location={location} role={currentAccount.role} onSubmit={submitQualityUpdate} />}
           {page === 'submit' && <SubmitMonitoringPage account={currentAccount} location={location} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSubmitted={() => setLastUpdated('submission saved')} />}
           {page === 'submissions' && <MySubmissionsPage />}
-          {page === 'level' && <LevelPage role={currentAccount.role} selectedStation={selectedStation} />}
+          {page === 'level' && <GroundwaterPageView role={currentAccount.role} selectedStation={selectedStation} PageHeader={PageHeader} />}
           {page === 'advisor' && <AdvisorPage values={values} prediction={prediction} />}
           {page === 'history' && <HistoryAnalyticsPage values={values} location={location} selectedStation={selectedStation} />}
-          {page === 'devices' && <DevicesStationsPage role={currentAccount.role} location={location} selectedStation={selectedStation} />}
+          {page === 'devices' && <DevicesPageView role={currentAccount.role} location={location} selectedStation={selectedStation} PageHeader={PageHeader} />}
           {page === 'alerts' && <AlertsPageView PageHeader={PageHeader} />}
           {page === 'notifications' && <NotificationsPage account={currentAccount} />}
           {page === 'map' && <MapLocationsPage location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSelectStation={selectStation} accounts={accounts} />}
@@ -1069,20 +1072,6 @@ function HistoryAnalyticsPage({ values, location, selectedStation }: { values: R
   }
   return <><PageHeader eyebrow="Analytics · history" title="History and analytics" description="Filter the selected workspace readings and export the same dataset used in the summary." action={<button className="button ghost" onClick={exportCsv}><FileText size={15} /> Export CSV</button>} /><div className="filter-row"><button className={`filter ${range === '24h' ? 'active' : ''}`} onClick={() => setRange('24h')}>24 hours</button><button className={`filter ${range === '7d' ? 'active' : ''}`} onClick={() => setRange('7d')}>7 days</button><button className={`filter ${range === '30d' ? 'active' : ''}`} onClick={() => setRange('30d')}>30 days</button><span className="filter-spacer" /><span className="quality-badge good"><span className="status-dot green" />{location ? 'Site linked' : 'No site selected'}</span></div><div className="metric-grid"><MetricCard label="Selected range" value={range} detail="Date filter applied to this view" icon={<RefreshCw size={17} />} /><MetricCard label="Available values" value="5" detail="Configured quality parameters" icon={<Activity size={17} />} /><MetricCard label="Data quality" value="Manual" detail="Clearly marked source" icon={<ShieldCheck size={17} />} /><MetricCard label="Missing series" value="—" detail="Backend import required" icon={<Cloud size={17} />} /></div><section className="panel module-card"><div className="panel-heading"><div><div className="eyebrow">Current workspace reading</div><h2>Filter-consistent table</h2></div><span className="model-label">{range}</span></div><div className="table-row table-head history-row"><span>Parameter</span><span>Value</span><span>Unit</span><span>Source</span></div>{parameterConfig.map((config) => <div className="table-row history-row" key={config.key}><span>{config.name}</span><strong>{formatValue(values[config.key], config)}</strong><span className="muted-cell">{config.unit}</span><span className="muted-cell">Manual workspace</span></div>)}</section></>
 }
-
-function DevicesStationsPage({ role, location, selectedStation }: { role: Role; location: LiveLocation | null; selectedStation: SelectedStation | null }) {
-  const [deviceName, setDeviceName] = useState('')
-  const [deviceId, setDeviceId] = useState('ESP32-001')
-  const [ingestKey, setIngestKey] = useState('')
-  const [devices, setDevices] = useState<Array<{ device_id: string; name: string; status: string; last_seen_at?: string | null }>>([])
-  const [error, setError] = useState('')
-  const load = () => apiFetch<typeof devices>('/api/devices').then(setDevices).catch((e) => setError(e instanceof Error ? e.message : 'Could not load devices'))
-  useEffect(() => { load() }, [])
-  const addDevice = async (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); setError(''); try { await apiFetch('/api/devices', { method: 'POST', body: JSON.stringify({ device_id: deviceId.trim(), name: deviceName.trim(), device_type: 'ESP32', ingest_key: ingestKey }) }); setDeviceName(''); setIngestKey(''); load() } catch (e) { setError(e instanceof Error ? e.message : 'Device registration failed') } }
-  return <><PageHeader eyebrow="Iot · devices and stations" title="Devices and stations" description="Manage the backend device registry and live connection status." action={role === 'admin' ? <form className="inline-add-form" onSubmit={addDevice}><input aria-label="Device ID" value={deviceId} onChange={(event) => setDeviceId(event.target.value)} placeholder="ESP32-001" required /><input aria-label="Device name" value={deviceName} onChange={(event) => setDeviceName(event.target.value)} placeholder="Device name" required /><input aria-label="Device ingestion key" value={ingestKey} onChange={(event) => setIngestKey(event.target.value)} placeholder="Unique ingest key" required /><button className="button primary" type="submit"><Zap size={14} /> Register</button></form> : undefined} /><div className="module-grid three"><MetricCard label="Registered devices" value={String(devices.length)} detail="Backend device registry" icon={<Zap size={17} />} /><MetricCard label="Stations" value={location ? '1 selected' : 'Use map to set'} detail={location ? formatCoordinates(location) : 'Current test site'} icon={<MapPinned size={17} />} /><MetricCard label="Permissions" value={role === 'admin' ? 'Admin write' : 'Read only'} detail="Enforced by backend" icon={<ShieldCheck size={17} />} /></div>{error && <div className="form-message error"><AlertTriangle size={15} />{error}</div>}<section className="panel module-card"><div className="panel-heading"><div><div className="eyebrow">Device registry</div><h2>Registered hardware</h2></div><button className="button ghost small" onClick={load}><RefreshCw size={14} /> Refresh</button></div>{devices.length ? devices.map((device) => <div className="device-row" key={device.device_id}><div className="device-icon"><Zap size={15} /></div><div><strong>{device.name}</strong><span>{device.device_id} · {device.last_seen_at ? `Last seen ${new Date(device.last_seen_at).toLocaleString()}` : 'No packets received yet'}</span></div><span className={`status-pill ${device.status === 'online' ? 'within' : 'marginal'}`}>{device.status}</span></div>) : <div className="empty-module"><Zap size={22} className="cyan-icon" /><h2>No registered devices</h2><p>Register your ESP32 here; packets arriving with its device ID will update its last-seen status.</p></div>}</section></>
-}
-
-
 
 function VerificationRow({ label, value, verified }: { label: string; value: string; verified: boolean }) { return <div className="verification-row"><span>{label}</span><strong>{value}</strong><span className={`submission-status ${verified ? 'approved' : 'unverified'}`}>{verified ? 'Verified' : 'Unverified'}</span></div> }
 
