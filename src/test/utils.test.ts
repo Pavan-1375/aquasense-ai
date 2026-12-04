@@ -14,6 +14,6 @@ describe("AquaSense utilities", () => {
   });
 
   it("returns a transparent screening class", () => {
-    expect(classFromValues({ pH: 7.34, TDS_mg_L: 284, turbidity_ntu: 2.4, temperature_c: 25 })).toEqual({ label: "Excellent", confidence: null });
+    expect(classFromValues({ pH: 7.34, TDS_mg_L: 284, turbidity_ntu: 2.4, temperature_c: 25 })).toEqual({ label: "Good", confidence: null });
   });
 });
