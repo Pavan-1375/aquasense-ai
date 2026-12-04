@@ -72,6 +72,10 @@ import AuthPageView from './pages/AuthPage'
 import DevicesPageView from './pages/DevicesPage'
 import LiveMonitoringPageView from './pages/LiveMonitoringPage'
 import GroundwaterPageView from './pages/GroundwaterPage'
+import WaterQualityPageView from './pages/WaterQualityPage'
+import SubmissionPageView from './pages/SubmissionPage'
+import MySubmissionsPageView from './pages/MySubmissionsPage'
+import AdvisorPageView from './pages/AdvisorPage'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
 import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
@@ -379,11 +383,11 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
           {(['level', 'history', 'devices', 'map'] as Page[]).includes(page) && selectedStation && <StationContextPanel station={selectedStation} />}
           {page === 'overview' && <OverviewPage navigate={navigate} prediction={prediction} dashboard={dashboard} values={values} location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSelectStation={selectStation} role={currentAccount.role} updates={updates} onReviewUpdate={reviewUpdate} accounts={accounts} />}
           {page === 'live' && <LiveMonitoringPageView location={location} geoStatus={geoStatus} requestLocation={requestLocation} role={currentAccount.role} PageHeader={PageHeader} />}
-          {page === 'quality' && <QualityPage values={values} setValues={setValues} prediction={prediction} isLive={isLive} setIsLive={setIsLive} location={location} role={currentAccount.role} onSubmit={submitQualityUpdate} />}
-          {page === 'submit' && <SubmitMonitoringPage account={currentAccount} location={location} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSubmitted={() => setLastUpdated('submission saved')} />}
-          {page === 'submissions' && <MySubmissionsPage />}
+          {page === 'quality' && <WaterQualityPageView values={values} setValues={setValues} prediction={prediction} isLive={isLive} setIsLive={setIsLive} location={location} role={currentAccount.role} onSubmit={submitQualityUpdate} parameterConfig={parameterConfig} modelVersion={modelProfile.version} PageHeader={PageHeader} />}
+          {page === 'submit' && <SubmissionPageView account={currentAccount} location={location} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSubmitted={() => setLastUpdated('submission saved')} PageHeader={PageHeader} />}
+          {page === 'submissions' && <MySubmissionsPageView PageHeader={PageHeader} />}
           {page === 'level' && <GroundwaterPageView role={currentAccount.role} selectedStation={selectedStation} PageHeader={PageHeader} />}
-          {page === 'advisor' && <AdvisorPage values={values} prediction={prediction} />}
+          {page === 'advisor' && <AdvisorPageView values={values} prediction={prediction} PageHeader={PageHeader} />}
           {page === 'history' && <HistoryAnalyticsPage values={values} location={location} selectedStation={selectedStation} />}
           {page === 'devices' && <DevicesPageView role={currentAccount.role} location={location} selectedStation={selectedStation} PageHeader={PageHeader} />}
           {page === 'alerts' && <AlertsPageView PageHeader={PageHeader} />}
@@ -705,162 +709,14 @@ function ThemePreferenceModal({ onChoose }: { onChoose: (theme: Theme) => void }
   return <div className="modal-scrim"><section className="theme-modal" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div className="theme-modal-icon"><Sun size={19} /></div><div className="eyebrow">First-time setup</div><h2 id="theme-title">Choose your workspace background</h2><p>Pick a bright or dark surface. You can change this later from your account menu.</p><div className="theme-choice-grid"><button onClick={() => onChoose('light')} className="theme-choice bright"><span className="theme-preview light-preview" /><strong>Bright</strong><span>High visibility in daylight</span></button><button onClick={() => onChoose('dark')} className="theme-choice dark"><span className="theme-preview dark-preview" /><strong>Dark</strong><span>Low-light operations</span></button></div></section></div>
 }
 
-function QualityPage({ values, setValues, prediction, isLive, setIsLive, location, role, onSubmit }: { values: Record<string, number>; setValues: React.Dispatch<React.SetStateAction<Record<string, number>>>; prediction: { label: string; confidence: number | null }; isLive: boolean; setIsLive: (value: boolean) => void; location: LiveLocation | null; role: Role; onSubmit: () => void }) {
-  const [captured, setCaptured] = useState(false)
-  return <>
-    <PageHeader eyebrow="Water quality · live" title="Live quality analysis" description={location ? `Current test site · ${formatCoordinates(location)}` : 'No live location linked · set location from the overview map'} action={<div className="session-actions"><div className={`stream-state ${isLive ? 'is-live' : ''}`}><span className={`status-dot ${isLive ? 'cyan' : 'amber'}`} />{isLive ? 'Streaming' : 'Manual input'}</div><button className="button primary" onClick={() => { setCaptured(true); setIsLive(false) }}><RefreshCw size={15} /> Capture reading</button></div>} />
-    <div className="quality-layout">
-      <section className="panel sensor-panel"><div className="panel-heading"><div><div className="eyebrow">Quality inputs</div><h2>Current parameters</h2></div><button className="icon-button" onClick={() => setIsLive(!isLive)} aria-label={isLive ? 'Pause stream' : 'Resume stream'}>{isLive ? <span className="pause-icon">Ⅱ</span> : <Play size={16} />}</button></div><div className="stabilization"><span className={`status-dot ${captured ? 'green' : 'amber'}`} /><div><strong>{captured ? 'Reading captured' : 'Manual values ready'}</strong><span>{captured ? 'Values are ready to send to the admin account' : 'Enter calibrated sensor values, then capture the reading'}</span></div><Check size={16} /></div><div className="parameter-grid">{parameterConfig.map((config) => <ParameterTile key={config.key} config={config} value={values[config.key]} onChange={(next) => setValues((previous) => ({ ...previous, [config.key]: next }))} />)}</div><div className="sensor-footer"><div><span className="eyebrow">Site location</span><strong>{location ? formatCoordinates(location) : 'Not linked'}</strong></div><div><span className="eyebrow">Input mode</span><strong className="signal-good">Manual</strong></div><div><span className="eyebrow">Role</span><strong>{role === 'admin' ? 'Admin' : 'User'}</strong></div></div></section>
-      <section className="panel prediction-panel"><div className="panel-heading"><div><div className="eyebrow">Screening method</div><h2>Quality classification</h2></div><span className="model-label">{modelProfile.version}</span></div><div className="prediction-ring"><div className="ring-track" /><div className="ring-progress" style={{ '--confidence': '0deg' } as React.CSSProperties} /><div className="ring-content"><strong>—</strong><span>confidence not calibrated</span></div></div><div className="prediction-label"><span className="status-dot green" /><strong>{prediction.label}</strong><span>Four-parameter screening: pH, TDS, turbidity and temperature</span></div><div className="prediction-divider" /><div className="parameter-statuses">{parameterConfig.map((config) => <div className="status-line" key={config.key}><span>{config.short}</span><span className={`status-pill ${getStatus(values[config.key], config)}`}>{getStatus(values[config.key], config) === 'within' ? 'Within' : getStatus(values[config.key], config) === 'marginal' ? 'Marginal' : 'Exceeds'}</span></div>)}</div><div className="contract-note"><CircleHelp size={15} /><span>Inference contract validates pH, TDS, turbidity and temperature order, units, and ranges before prediction.</span></div></section>
-      <InsightPanel prediction={prediction} values={values} role={role} location={location} onSubmit={onSubmit} />
-    </div>
-    <div className="honesty-banner"><ShieldCheck size={17} /><div><strong>Screening boundary</strong><span>This result uses pH, TDS, turbidity and temperature only. Bacteriological, nitrate, fluoride, hardness and heavy-metal parameters are not measured. Laboratory analysis is required for health-critical decisions.</span></div><button className="text-button">Read limitations <ArrowUpRight size={14} /></button></div>
-  </>
-}
-
-function ParameterTile({ config, value, onChange }: { config: ParameterConfig; value: number; onChange: (value: number) => void }) {
-  const Icon = config.icon
-  const status = getStatus(value, config)
-  const percent = Math.min(100, Math.max(8, (value / config.max) * 100))
-  return <div className={`parameter-tile ${status}`}><div className="tile-top"><div className="tile-icon" style={{ color: config.color, background: `${config.color}16` }}><Icon size={16} /></div><span className={`status-dot ${status === 'within' ? 'green' : status === 'marginal' ? 'amber' : 'red'}`} /></div><div className="tile-name">{config.name}</div><div className="tile-value-row"><input className="parameter-input" aria-label={`${config.name} value`} type="number" min={config.min} max={config.max} step={config.precision === 0 ? 1 : 0.01} value={value} onChange={(event) => onChange(Number(event.target.value))} /><span>{config.unit}</span></div><div className="sparkline"><span style={{ width: `${percent}%`, background: config.color }} /><i /><i /><i /><i /><i /></div><div className="tile-range"><span>Valid {config.min}–{config.max}</span><span className="manual-label">Manual entry</span></div></div>
-}
-
-function InsightPanel({ prediction, values, role, location, onSubmit }: { prediction: { label: string; confidence: number | null }; values: Record<string, number>; role: Role; location: LiveLocation | null; onSubmit: () => void }) {
-  return <section className="panel insight-panel"><div className="panel-heading"><div><div className="eyebrow">Evidence note</div><h2>Interpretation</h2></div><span className="generated-label"><Sparkles size={13} /> Local method</span></div><div className="insight-section"><span className="insight-label">VERDICT</span><p className="verdict-text">{prediction.label} screening classification. Confidence is not reported because this browser calculation is not a calibrated probability estimate.</p></div><div className="insight-section"><span className="insight-label">KEY FINDINGS</span><div className="finding-list"><Finding label="pH" value={values.pH.toFixed(2)} limit="6.5–8.5" /><Finding label="TDS" value={`${Math.round(values.TDS_mg_L)} mg/L`} limit="500 mg/L" /><Finding label="Turbidity" value={`${values.turbidity_ntu.toFixed(1)} NTU`} limit="5 NTU" /><Finding label="Temperature" value={`${values.temperature_c.toFixed(1)} °C`} limit="15°C deviation" /></div></div><div className="insight-section"><span className="insight-label">SUITABILITY</span><div className="suitability-grid"><Suitability label="Drinking" state="Conditional" tone="amber" /><Suitability label="Irrigation" state="Likely suitable" tone="green" /><Suitability label="Domestic" state="Likely suitable" tone="green" /></div></div><div className="insight-section"><span className="insight-label">LIMITATIONS</span><p className="limitation-text">Sensor-based screening from pH, TDS, turbidity and temperature, not a certification of potability. Bacteriological, nitrate, fluoride, hardness and heavy-metal parameters were not measured. Laboratory analysis is required for health-critical decisions.</p></div><button className="button ghost full" onClick={onSubmit} disabled={!location}>{role === 'admin' ? 'Save admin reading' : 'Send reading and location to admin'} <ArrowUpRight size={14} /></button>{!location && <p className="submit-hint"><MapPinned size={13} /> Set live location before submitting this result.</p>}</section>
-}
-
-function Finding({ label, value, limit }: { label: string; value: string; limit: string }) { return <div className="finding"><span className="status-dot green" /><div><strong>{label}</strong><span>{value} <em>· limit {limit}</em></span></div><Check size={14} className="green-icon" /></div> }
-function Suitability({ label, state, tone }: { label: string; state: string; tone: string }) { return <div className="suitability"><span>{label}</span><strong className={tone}>{state}</strong></div> }
 
 function ReportsPage() { const [message, setMessage] = useState(''); const download = async (path: string, filename: string) => { try { const headers = new Headers(); const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]; if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf)); const response = await fetch(`${backendUrl}${path}`, { credentials: 'include', headers }); if (!response.ok) throw new Error(`Export failed (${response.status})`); const blob = await response.blob(); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url); setMessage(`${filename} downloaded.`) } catch (error) { setMessage(error instanceof Error ? error.message : 'Export failed. Sign in and try again.') } }; return <><div className="demo-banner"><CircleHelp size={15} /><span><strong>Report workspace</strong> Exports use approved stored observations and include the current data limitations.</span></div><PageHeader eyebrow="Documents · reports" title="Reports and exports" description="Download the selected approved measurements as CSV or PDF." action={<button className="button primary" onClick={() => download('/api/reports/summary.pdf', 'aquasense-summary.pdf')}><FileText size={15} /> Generate PDF</button>} /><div className="report-summary"><MetricCard label="PDF report" value="Ready" detail="Approved data and limitations" icon={<FileText size={17} />} /><MetricCard label="CSV export" value="Ready" detail="Measurement rows" icon={<Cloud size={17} />} /><MetricCard label="Access" value="Protected" detail="Requires signed-in account" icon={<Check size={17} />} /></div><section className="panel reports-table"><div className="panel-heading"><div><div className="eyebrow">Machine-readable export</div><h2>Approved measurement data</h2></div><button className="text-button" onClick={() => download('/api/reports/measurements.csv', 'aquasense-measurements.csv')}>Export CSV <ArrowUpRight size={14} /></button></div><div className="empty-module"><FileText size={22} className="cyan-icon" /><p>Exports are generated from backend data, not hardcoded preview rows.</p></div>{message && <div className="form-message success"><CheckCircle2 size={15} />{message}</div>}</section></> }
  function SettingsPage({ role, onRoleChange, theme, onThemeChange, location, geoStatus, requestLocation }: { role: Role; onRoleChange: (role: Role) => void; theme: Theme; onThemeChange: (theme: Theme) => void; location: LiveLocation | null; geoStatus: 'idle' | 'requesting' | 'granted' | 'denied'; requestLocation: () => void }) { return <><PageHeader eyebrow="System · settings" title="Settings" description="Configure account access, location sharing, and model defaults." /><section className="panel account-settings-card"><div className="panel-heading"><div><div className="eyebrow">Account and location</div><h2>Sharing controls</h2></div><span className="quality-badge good"><span className="status-dot green" />{role === 'admin' ? 'Admin' : 'User'}</span></div><div className="account-settings-grid"><div><span className="eyebrow">Role</span><div className="role-switch inline"><button className={role === 'user' ? 'selected' : ''} onClick={() => onRoleChange('user')}><Radio size={14} />User</button><button className={role === 'admin' ? 'selected' : ''} onClick={() => onRoleChange('admin')}><ShieldCheck size={14} />Admin</button></div></div><div><span className="eyebrow">Background</span><div className="theme-switch inline"><button className={theme === 'light' ? 'selected' : ''} onClick={() => onThemeChange('light')}><Sun size={14} />Bright</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => onThemeChange('dark')}><Moon size={14} />Dark</button></div></div><div><span className="eyebrow">Live site location</span><strong className="setting-location">{location ? formatCoordinates(location) : 'Not connected'}</strong><button className="text-button" onClick={requestLocation}><MapPinned size={14} /> {geoStatus === 'requesting' ? 'Requesting' : 'Use current location'}</button></div></div><div className="setting-note"><MapPinned size={15} />User submissions include the current browser location so an admin can review where the test was performed.</div></section><div className="settings-grid"><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Model information</div><h2>Inference contract</h2></div><span className="quality-badge good"><span className="status-dot green" />Trained profile</span></div><div className="setting-row"><span>Model version</span><strong>{modelProfile.version}</strong></div><div className="setting-row"><span>Expected features</span><strong>{modelProfile.featureOrder.length} parameters</strong></div><div className="setting-row"><span>Feature order</span><strong className="mono">{modelProfile.featureOrder.join(' → ')}</strong></div><div className="setting-row"><span>Output labels</span><strong>{modelProfile.classes.join(' · ')}</strong></div><div className="setting-note"><CircleHelp size={15} />{modelProfile.source}. The labels are derived from a screening formula, not laboratory-confirmed classes.</div></section><section className="panel settings-panel"><div className="panel-heading"><div><div className="eyebrow">Quality parameters</div><h2>Configured inputs</h2></div><button className="icon-button"><MoreHorizontal size={17} /></button></div>{parameterConfig.map((config) => <div className="setting-row" key={config.key}><span><span className="setting-name-dot" style={{ background: config.color }} />{config.name}</span><strong>{config.unit} · valid {config.min}–{config.max}</strong></div>)}<div className="setting-note"><SlidersHorizontal size={15} />Parameter configuration drives tiles, validation, feature vectors, and report tables.</div></section><section className="panel settings-panel wide"><div className="panel-heading"><div><div className="eyebrow">Reference standards</div><h2>Screening limits</h2></div><button className="button ghost small">Edit limits</button></div><p className="settings-copy">Current reference: configurable BIS IS 10500 profile. Verify limits against the current standard before making health-critical decisions.</p><div className="standards-table"><div className="table-row table-head"><span>Parameter</span><span>Unit</span><span>Good range</span><span>Review above</span></div>{parameterConfig.map((config) => <div className="table-row" key={config.key}><span>{config.name}</span><span className="muted-cell">{config.unit}</span><span className="mono">≤ {config.standard.good}</span><span className="mono">&gt; {config.standard.warn}</span></div>)}</div></section></div></> }
 
-type StationOption = { id: string; name: string; state?: string | null; district?: string | null }
 type SubmissionRecord = { id: string; station_id: string; device_id?: string | null; measurement_at: string; submitted_at?: string | null; status: string; source: string; measurement_method: string; remarks?: string | null; groundwater?: Record<string, unknown> | null; quality?: Record<string, unknown> | null; validation_warnings: { severity: string; detail: string }[]; review_feedback?: string | null; version: number }
 type DeviceReviewRecord = { id: string; device_id: string; timestamp: string; distance_cm?: number | null; water_level_percent?: number | null; water_depth_cm?: number | null; quality_status: string; station_id?: string | null; site_latitude?: number | null; site_longitude?: number | null }
 
-function SubmitMonitoringPage({ account, location, requestLocation, onSelectLocation, onSubmitted }: { account: Account; location: LiveLocation | null; requestLocation: () => void; onSelectLocation: (location: LiveLocation) => void; onSubmitted: () => void }) {
-  const [stations, setStations] = useState<StationOption[]>([])
-  const [stationId, setStationId] = useState('')
-  const [category, setCategory] = useState<'quality' | 'groundwater'>('quality')
-  const [measurementAt, setMeasurementAt] = useState(() => new Date().toISOString().slice(0, 16))
-  const [method, setMethod] = useState('manual')
-  const [remarks, setRemarks] = useState('')
-  const [quality, setQuality] = useState<Record<string, string>>({ ph: '7.34', tds_mg_l: '284', ec_us_cm: '486', turbidity_ntu: '', temperature_c: '', hardness_mg_l: '168', chloride_mg_l: '92' })
-  const [groundwater, setGroundwater] = useState<Record<string, string>>({ groundwater_level_m: '', distance_cm: '', water_depth_cm: '', water_level_percent: '', rainfall_mm: '' })
-  const [attachment, setAttachment] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [address, setAddress] = useState('')
-  const [addressStatus, setAddressStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-  const [addressMessage, setAddressMessage] = useState('')
 
-  const useAddress = async () => {
-    const query = address.trim()
-    if (!query) return
-    setAddressStatus('loading'); setAddressMessage('')
-    try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json', 'Accept-Language': 'en' } })
-      if (!response.ok) throw new Error('Address search failed')
-      const results = await response.json() as LocationSearchResult[]
-      const result = results[0]
-      if (!result) throw new Error('No matching address found.')
-      const context = locationContextFromAddress(result.address, result.display_name)
-      onSelectLocation({ latitude: Number(result.lat), longitude: Number(result.lon), accuracy: 50, updatedAt: new Date().toISOString(), place: context })
-      setAddress(result.display_name)
-      setAddressStatus('idle')
-      setAddressMessage('Pinned address attached to this submission.')
-    } catch (addressError) {
-      setAddressStatus('error')
-      setAddressMessage(addressError instanceof Error ? addressError.message : 'Unable to find that address.')
-    }
-  }
-
-  useEffect(() => {
-    const loadStations = async () => {
-      try {
-        let syncedStation: StationOption | null = null
-        if (location) {
-          const synced = await syncLocationToBackend(location) as { station_id: string }
-          syncedStation = { id: synced.station_id, name: `Pinned site · ${location.place?.label ?? formatCoordinates(location)}` }
-        }
-        let items = await apiFetch<StationOption[]>('/api/stations')
-        if (!items.length && location) {
-          items = syncedStation ? [syncedStation] : []
-        }
-        setStations(items)
-        if (items[0]) setStationId(items[0].id)
-      } catch {
-        setStations([])
-        setStationId('')
-      }
-    }
-    void loadStations()
-  }, [location])
-
-  const numberOrUndefined = (value: string) => value.trim() === '' ? undefined : Number(value)
-  const submit = async (saveAsDraft: boolean) => {
-    setBusy(true); setError(''); setMessage('')
-    try {
-      // The form can be submitted immediately after a map pin. Resolve the
-      // pinned station here as well, instead of relying on the async station
-      // list effect having completed first.
-      let submitStationId = stationId
-      if (!submitStationId && location) {
-        const synced = await syncLocationToBackend(location) as { station_id?: string }
-        submitStationId = synced.station_id || ''
-        if (submitStationId) {
-          setStationId(submitStationId)
-          setStations((previous) => previous.length ? previous : [{ id: submitStationId, name: `Pinned site · ${location.place?.label ?? formatCoordinates(location)}` }])
-        }
-      }
-      if (!submitStationId) throw new Error('Pin a site on the main map or enter an address before saving the submission.')
-      const groundwaterPayload = category === 'groundwater' ? Object.fromEntries(Object.entries(groundwater).map(([key, value]) => [key, numberOrUndefined(value)]).filter(([, value]) => value !== undefined)) : undefined
-      const qualityPayload = category === 'quality' ? Object.fromEntries(Object.entries(quality).map(([key, value]) => [key, numberOrUndefined(value)]).filter(([, value]) => value !== undefined)) : undefined
-      if (!groundwaterPayload && !qualityPayload) throw new Error('Enter at least one measured value.')
-      const payload = { station_id: submitStationId, measurement_at: new Date(measurementAt).toISOString(), measurement_method: method, source: 'user-entered', groundwater: groundwaterPayload, quality: qualityPayload, remarks: remarks.trim() || undefined, save_as_draft: saveAsDraft }
-      let created: SubmissionRecord
-      created = await apiFetch<SubmissionRecord>('/api/submissions', { method: 'POST', body: JSON.stringify(payload) })
-      if (attachment && created.id && !created.id.startsWith('local-')) {
-        const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-        const headers = new Headers()
-        if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
-        const form = new FormData(); form.append('file', attachment)
-        const response = await fetch(`${backendUrl}/api/submissions/${created.id}/attachments`, { method: 'POST', headers, credentials: 'include', body: form })
-        if (!response.ok) throw new Error('Submission saved, but the attachment could not be stored.')
-      }
-      setMessage(saveAsDraft ? 'Draft saved. You can return to My submissions and continue it.' : 'Submission received. It is awaiting administrator review before analytics use.')
-      onSubmitted()
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to save submission.')
-    } finally { setBusy(false) }
-  }
-
-  const updateField = (setter: React.Dispatch<React.SetStateAction<Record<string, string>>>, key: string, value: string) => setter((previous) => ({ ...previous, [key]: value }))
-  return <><PageHeader eyebrow="Data submission · weekly" title="Submit monitoring data" description={`Create an auditable water observation for ${account.name}. Unreviewed records never enter approved analytics.`} action={<span className="quality-badge good"><CheckCircle2 size={14} /> Central record</span>} />
-    <section className="submission-workflow"><div className="submission-step active"><span>1</span><div><strong>Enter</strong><small>Validated values</small></div></div><div className="submission-step"><span>2</span><div><strong>Review</strong><small>Administrator queue</small></div></div><div className="submission-step"><span>3</span><div><strong>Approve</strong><small>Analytics eligible</small></div></div></section>
-    <section className="panel submission-panel"><div className="panel-heading"><div><div className="eyebrow">Observation context</div><h2>Where and when was this measured?</h2></div><span className="model-label">Original values preserved</span></div><div className="form-grid three"><label>Monitoring station<select value={stationId} onChange={(event) => setStationId(event.target.value)}><option value="">{location ? 'Pinned site' : stations.length ? 'Select station' : 'Pin a site first'}</option>{stations.map((station) => <option value={station.id} key={station.id}>{station.name}{station.state ? ` · ${station.state}` : ''}</option>)}</select></label><label>Measurement timestamp<input type="datetime-local" value={measurementAt} onChange={(event) => setMeasurementAt(event.target.value)} /></label><label>Measurement method<select value={method} onChange={(event) => setMethod(event.target.value)}><option value="manual">Manual sensor entry</option><option value="device">Registered device</option><option value="laboratory">Laboratory result</option><option value="imported">Imported historical data</option></select></label></div><div className="submission-location-note"><MapPinned size={15} /><span>{location ? `Pinned site: ${location.place?.label ?? formatCoordinates(location)}. Station coordinates are saved with this submission.` : 'Pin a site on the main map or enter an address below.'}</span>{!location && <button className="text-button" onClick={requestLocation}><LocateFixed size={14}/> Use live GPS</button>}</div><div className="address-picker"><label>Measured address manually<input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Search village, street, district or full address" /></label><button className="button ghost" type="button" onClick={useAddress} disabled={addressStatus === 'loading'}><MapPin size={14} />{addressStatus === 'loading' ? 'Finding…' : 'Pin address'}</button>{addressMessage && <small className={addressStatus === 'error' ? 'warning-text' : 'field-help'}>{addressMessage}</small>}</div></section>
-    <section className="panel submission-panel"><div className="panel-heading"><div><div className="eyebrow">Measurement category</div><h2>Choose what you are submitting</h2></div><div className="segmented-control"><button className={category === 'quality' ? 'selected' : ''} onClick={() => setCategory('quality')}><Droplets size={14} />Water quality</button><button className={category === 'groundwater' ? 'selected' : ''} onClick={() => setCategory('groundwater')}><Gauge size={14} />Groundwater</button></div></div>{category === 'quality' ? <div className="form-grid three submission-fields"><Field label="pH" unit="pH" value={quality.ph} onChange={(value) => updateField(setQuality, 'ph', value)} min="0" max="14" step="0.01" /><Field label="Total Dissolved Solids (TDS)" unit="mg/L" value={quality.tds_mg_l} onChange={(value) => updateField(setQuality, 'tds_mg_l', value)} min="0" step="1" /><Field label="Electrical Conductivity (EC)" unit="µS/cm" value={quality.ec_us_cm} onChange={(value) => updateField(setQuality, 'ec_us_cm', value)} min="0" step="1" /><Field label="Turbidity" unit="NTU" value={quality.turbidity_ntu} onChange={(value) => updateField(setQuality, 'turbidity_ntu', value)} min="0" step="0.1" optional /><Field label="Temperature" unit="°C" value={quality.temperature_c} onChange={(value) => updateField(setQuality, 'temperature_c', value)} min="-50" max="100" step="0.1" optional /><Field label="Total hardness" unit="mg/L as CaCO₃" value={quality.hardness_mg_l} onChange={(value) => updateField(setQuality, 'hardness_mg_l', value)} min="0" step="1" optional /><Field label="Chloride" unit="mg/L" value={quality.chloride_mg_l} onChange={(value) => updateField(setQuality, 'chloride_mg_l', value)} min="0" step="1" optional /></div> : <div className="form-grid three submission-fields"><Field label="Groundwater level" unit="m" value={groundwater.groundwater_level_m} onChange={(value) => updateField(setGroundwater, 'groundwater_level_m', value)} min="-1000" step="0.01" optional /><Field label="Distance sensor reading" unit="cm" value={groundwater.distance_cm} onChange={(value) => updateField(setGroundwater, 'distance_cm', value)} min="0" step="0.1" optional /><Field label="Water depth" unit="cm" value={groundwater.water_depth_cm} onChange={(value) => updateField(setGroundwater, 'water_depth_cm', value)} min="0" step="0.1" optional /><Field label="Water level" unit="%" value={groundwater.water_level_percent} onChange={(value) => updateField(setGroundwater, 'water_level_percent', value)} min="0" max="100" step="0.1" optional /><Field label="Rainfall observation" unit="mm" value={groundwater.rainfall_mm} onChange={(value) => updateField(setGroundwater, 'rainfall_mm', value)} min="0" step="0.1" optional /></div>}
-      <div className="form-grid two submission-bottom"><label>Remarks<textarea value={remarks} onChange={(event) => setRemarks(event.target.value)} placeholder="Context, instrument notes, weather, or observed anomalies" maxLength={2000} /></label><label>Proof photo or supporting report<input type="file" accept=".jpg,.jpeg,.png,.webp,.csv,.pdf,.txt,.xls,.xlsx,image/jpeg,image/png,image/webp" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} /><small className="field-help">Optional proof photo of the OLED/meter or report. Maximum 10 MB. Stored with the submission audit trail.</small></label></div>
-      {error && <div className="form-message error"><AlertTriangle size={15} />{error}</div>}{message && <div className="form-message success"><CheckCircle2 size={15} />{message}</div>}
-      <div className="submission-actions"><span className="field-help">Values are validated again on the server. Suspicious readings are flagged, not silently changed.</span><div><button className="button ghost" disabled={busy} onClick={() => submit(true)}><Save size={14} /> Save draft</button><button className="button primary" disabled={busy} onClick={() => submit(false)}><Send size={14} /> {busy ? 'Saving…' : 'Submit for review'}</button></div></div>
-    </section>
-  </>
-}
-
-
-
-function MySubmissionsPage() {
-  const [items, setItems] = useState<SubmissionRecord[]>([])
-  const [status, setStatus] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const load = () => { setLoading(true); setError(''); apiFetch<{ items: SubmissionRecord[]; total: number }>('/api/submissions/mine').then((result) => setItems(result.items)).catch((loadError) => { setItems([]); setError(loadError instanceof Error ? loadError.message : 'Unable to load submissions.') }).finally(() => setLoading(false)) }
-  useEffect(() => { load() }, [])
-  const filtered = status ? items.filter((item) => item.status === status) : items
-  return <><PageHeader eyebrow="Data submission · history" title="My submissions" description="Only your records are shown here. Review status and feedback remain attached to each original submission." action={<button className="button ghost" onClick={load}><RefreshCw size={14} /> Refresh</button>} /><div className="filter-row"><button className={`filter ${status === '' ? 'active' : ''}`} onClick={() => setStatus('')}>All <span>{items.length}</span></button>{['Draft', 'Submitted', 'Approved', 'Rejected', 'Correction Requested'].map((value) => <button className={`filter ${status === value ? 'active' : ''}`} key={value} onClick={() => setStatus(value)}>{value}</button>)}<span className="filter-spacer" /></div><section className="panel submission-table"><div className="table-row table-head submission-row"><span>Submission</span><span>Measured</span><span>Category</span><span>Status</span><span>Warnings</span><span>Version</span></div>{loading ? <div className="empty-module"><RefreshCw size={20} className="cyan-icon" /><p>Loading your submissions…</p></div> : error ? <div className="form-message error"><AlertTriangle size={15} />{error}</div> : filtered.length === 0 ? <div className="empty-module"><ClipboardCheck size={24} className="cyan-icon" /><h2>No records in this filter</h2><p>Submit a groundwater or water-quality observation to create the first auditable record.</p></div> : filtered.map((item) => <div className="table-row submission-row" key={item.id}><span><strong>{item.id.slice(0, 12)}</strong><small>{item.station_id}</small></span><span className="muted-cell">{new Date(item.measurement_at).toLocaleString()}</span><span>{item.quality ? 'Water quality' : 'Groundwater'}</span><span><span className={`submission-status ${item.status.toLowerCase().replaceAll(' ', '-')}`}>{item.status}</span></span><span className={item.validation_warnings.length ? 'warning-text' : 'muted-cell'}>{item.validation_warnings.length ? `${item.validation_warnings.length} flagged` : 'None'}</span><span>v{item.version}</span>{item.review_feedback && <small className="review-feedback">Feedback: {item.review_feedback}</small>}</div>)}</section></>
-}
 
 function NotificationsPage({ account }: { account: Account }) {
   const [enabled, setEnabled] = useState(Boolean(account.reminderConsent))
@@ -918,24 +774,6 @@ function BottleStudyPanel() {
 
 function MapLocationsPage({ location, geoStatus, requestLocation, onSelectLocation, onSelectStation, accounts }: { location: LiveLocation | null; geoStatus: 'idle' | 'requesting' | 'granted' | 'denied'; requestLocation: () => void; onSelectLocation: (location: LiveLocation) => void; onSelectStation: (station: SelectedStation) => void; accounts: Account[] }) {
   return <><PageHeader eyebrow="Map · locations" title="Map and locations" description="Search a place, select a test area, and review shared monitoring locations." /><section className="panel module-map-panel"><LiveMap location={location} geoStatus={geoStatus} onRequest={requestLocation} onSelectLocation={onSelectLocation} onSelectStation={onSelectStation} accounts={accounts} /></section><div className="module-grid three"><MetricCard label="Mapped accounts" value={String(accounts.filter((account) => account.lastLocation).length)} detail="Locations shared in this workspace" icon={<Users size={17} />} /><MetricCard label="Selected site" value={location ? 'Ready' : 'Not set'} detail={location ? formatCoordinates(location) : 'Search or click the map'} icon={<MapPinned size={17} />} /><MetricCard label="Location privacy" value="Explicit" detail="Reverse geocoding requires an action" icon={<ShieldCheck size={17} />} /></div></>
-}
-
-function AdvisorPage({ values, prediction }: { values: Record<string, number>; prediction: { label: string; confidence: number | null } }) {
-  const [question, setQuestion] = useState('')
-  const [messages, setMessages] = useState<{ question: string; answer: string }[]>([])
-  const answerQuestion = (nextQuestion = question) => {
-    const prompt = nextQuestion.trim()
-    if (!prompt) return
-    const lower = prompt.toLowerCase()
-    const answer = lower.includes('quality') || lower.includes('wqi')
-      ? `The current local screening is classified as ${prediction.label}. pH is ${values.pH.toFixed(2)}, TDS is ${Math.round(values.TDS_mg_L)} mg/L and EC is ${Math.round(values.EC_uS_cm)} µS/cm. A calibrated confidence score is unavailable, and this is not a potability certificate.`
-      : lower.includes('conserve') ? 'Record levels consistently, investigate rapid declines, check leaks, stagger pumping and protect recharge areas before increasing extraction.'
-        : lower.includes('level') || lower.includes('groundwater') ? 'The dashboard currently has a transparent screening workflow. A trained forecast is only shown when a compatible artifact is configured; otherwise the fallback is labelled clearly.'
-          : 'I can explain the current screening result, groundwater status, forecast limitations, alerts and conservation actions using the values in this workspace.'
-    setMessages((previous) => [...previous, { question: prompt, answer }])
-    setQuestion('')
-  }
-  return <><PageHeader eyebrow="Ai · water advisor" title="AI water advisor" description="A deterministic local advisor that uses the current workspace values without inventing measurements." /><div className="advisor-layout"><section className="panel advisor-chat"><div className="panel-heading"><div><div className="eyebrow">Contextual assistant</div><h2>Ask about this workspace</h2></div><span className="quality-badge good"><span className="status-dot green" />Local mode</span></div><div className="advisor-messages">{messages.length === 0 ? <div className="empty-state"><Sparkles size={16} className="cyan-icon" />Ask a question to generate a grounded explanation.</div> : messages.map((message, index) => <div className="advisor-message" key={`${message.question}-${index}`}><strong>{message.question}</strong><p>{message.answer}</p></div>)}</div><form className="advisor-form" onSubmit={(event) => { event.preventDefault(); answerQuestion() }}><input aria-label="Ask the water advisor" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="What does my WQI mean?" /><button className="button primary" type="submit"><ArrowUpRight size={14} /> Ask</button></form></section><section className="panel prompt-panel"><div className="panel-heading"><div><div className="eyebrow">Suggested prompts</div><h2>Start with a question</h2></div></div>{['What does my water quality result mean?', 'What is the groundwater status?', 'How can I conserve groundwater?', 'What do the forecast limitations mean?'].map((prompt) => <button className="prompt-button" key={prompt} onClick={() => answerQuestion(prompt)}><Sparkles size={14} />{prompt}<ArrowUpRight size={13} /></button>)}</section></div></>
 }
 
 function HistoryAnalyticsPage({ values, location, selectedStation }: { values: Record<string, number>; location: LiveLocation | null; selectedStation: SelectedStation | null }) {

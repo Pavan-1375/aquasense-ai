@@ -1,0 +1,9 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import AdvisorPage from '../pages/AdvisorPage'
+import MySubmissionsPage from '../pages/MySubmissionsPage'
+import SubmissionPage from '../pages/SubmissionPage'
+function Header({ title, action }: { title: string; action?: ReactNode }) { return <header><h1>{title}</h1>{action}</header> }
+vi.mock('../api/client', () => ({ apiFetch: vi.fn((path: string) => path.includes('submissions/mine') ? Promise.resolve({ items: [] }) : Promise.resolve({})), syncLocationToBackend: vi.fn(() => Promise.resolve({ station_id: 'station-1' })) }))
+describe('Batch 5 pages', () => { it('renders empty submissions', async () => { render(<MySubmissionsPage PageHeader={Header} />); expect(await screen.findByText('No records in this filter')).toBeInTheDocument() }); it('answers advisor prompt', () => { render(<AdvisorPage values={{ pH: 7.3, TDS_mg_L: 280, temperature_c: 25 }} prediction={{ label: 'Good', confidence: null }} PageHeader={Header} />); fireEvent.click(screen.getByRole('button', { name: /conserve groundwater/i })); expect(screen.getByText(/Record levels consistently/)).toBeInTheDocument() }); it('submits a pinned record', async () => { const onSubmitted = vi.fn(); render(<SubmissionPage account={{ id: 'a', name: 'Operator', email: 'a@test.local', role: 'user', lastLocation: null }} location={{ latitude: 13, longitude: 77, accuracy: 10, updatedAt: new Date().toISOString() }} requestLocation={vi.fn()} onSelectLocation={vi.fn()} onSubmitted={onSubmitted} PageHeader={Header} />); fireEvent.change(screen.getByLabelText('Monitoring station'), { target: { value: 'station-1' } }); fireEvent.click(screen.getByRole('button', { name: /submit for review/i })); await waitFor(() => expect(onSubmitted).toHaveBeenCalled()) }) })
