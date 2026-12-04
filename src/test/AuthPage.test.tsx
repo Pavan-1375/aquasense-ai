@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import AuthPage from '../pages/AuthPage'
 
 const { backendAuth } = vi.hoisted(() => ({ backendAuth: vi.fn() }))
-vi.mock('../api/client', () => ({ backendAuth, accountFromBackend: (user: unknown) => user }))
+vi.mock('../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/client')>()
+  return { ...actual, backendAuth, accountFromBackend: (user: unknown) => user }
+})
 
 describe('AuthPage', () => {
   it('switches to signup and validates the required fields', () => {
