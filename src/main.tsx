@@ -62,98 +62,9 @@ const Sparkles = MessageSquare
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './styles.css'
-
-type Page = 'overview' | 'live' | 'quality' | 'level' | 'advisor' | 'history' | 'devices' | 'alerts' | 'map' | 'reports' | 'education' | 'settings' | 'help' | 'profile' | 'admin' | 'submit' | 'submissions' | 'notifications' | 'privacy' | 'terms'
-type Status = 'within' | 'marginal' | 'exceeds'
-type Theme = 'dark' | 'light'
-type Role = 'admin' | 'user'
-type AuthMode = 'signin' | 'signup' | 'forgot'
-
-type LocationContext = {
-  label: string
-  country?: string
-  state?: string
-  district?: string
-  city?: string
-  postcode?: string
-}
-
-type LiveLocation = {
-  latitude: number
-  longitude: number
-  accuracy: number
-  updatedAt: string
-  place?: LocationContext
-}
-
-type LocationSearchResult = {
-  place_id: number | string
-  display_name: string
-  lat: string
-  lon: string
-  address?: Record<string, string>
-}
-
-type HistoricalGroundwaterRow = { station_name: string; state: string; district: string; latitude: number; longitude: number; measured_at: string; groundwater_level_m: number; source_period: string }
-type SelectedStation = { station_name: string; state: string; district: string; latitude: number; longitude: number }
-
-async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
-  const response = await fetch('/data/groundwater_required_columns.csv')
-  if (!response.ok) throw new Error('Historical dataset unavailable')
-  const lines = (await response.text()).trim().split(/\r?\n/).slice(1)
-  return lines.map((line) => {
-    const parts = line.split(',').map((value) => value.replace(/^"|"$/g, ''))
-    return { station_name: parts[0], state: parts[1], district: parts[2], latitude: Number(parts[3]), longitude: Number(parts[4]), measured_at: parts[5], groundwater_level_m: Number(parts[6]), source_period: parts[7] }
-  }).filter((row) => row.station_name && Number.isFinite(row.latitude) && Number.isFinite(row.longitude) && Number.isFinite(row.groundwater_level_m))
-}
-
-type Account = {
-  id: string
-  name: string
-  email: string
-  mobileNumber?: string
-  emailVerified?: boolean
-  mobileVerified?: boolean
-  reminderConsent?: boolean
-  preferredReminderChannel?: 'email' | 'sms' | 'both'
-  timezone?: string
-  role: Role
-  lastLocation: LiveLocation | null
-}
-
-type QualityUpdate = {
-  id: string
-  userName: string
-  role: Role
-  values: Record<string, number>
-  location: LiveLocation | null
-  createdAt: string
-  status: 'pending' | 'reviewed'
-}
-
-type DashboardSnapshot = {
-  status: string
-  measurement_count: number
-  station_count: number
-  device_count: number
-  online_devices: number
-  latest_measurement?: { timestamp?: string; source?: string; quality_status?: string; water_level_percent?: number | null; water_depth_cm?: number | null } | null
-  latest_quality?: { measured_at?: string; classification?: string | null; wqi?: number | null; data_quality?: string } | null
-  forecast?: { model_name?: string; model_version?: string; predicted_level_percent?: number; lower_percent?: number; upper_percent?: number; risk?: string; horizon_days?: number; confidence?: number | null; note?: string } | null
-}
-
-type ParameterConfig = {
-  key: string
-  name: string
-  short: string
-  unit: string
-  precision: number
-  min: number
-  max: number
-  standard: { good: number; warn: number; direction: 'high' | 'low' | 'range'; lower?: number; upper?: number }
-  color: string
-  icon: ComponentType<{ size?: number; strokeWidth?: number }>
-}
+import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
+import { accountFromBackend, apiFetch, backendAuth, backendUrl, syncLocationToBackend } from './api/client'
+import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
 
 // Replace this profile with model.feature_names_in_ and the serialized model metadata.
 const parameterConfig: ParameterConfig[] = [
@@ -178,150 +89,34 @@ const initialValues: Record<string, number> = {
   temperature_c: 25.0,
 }
 
-const storageKey = (key: string) => `hydroinsight:${key}`
-const backendUrl = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
 
-function formatApiDetail(detail: unknown, fallback: string): string {
-  if (typeof detail === 'string' && detail.trim()) return detail
-  if (Array.isArray(detail)) {
-    const messages = detail.map((item) => {
-      if (typeof item === 'string') return item
-      if (item && typeof item === 'object') {
-        const record = item as { msg?: unknown; loc?: unknown }
-        const location = Array.isArray(record.loc) ? record.loc.filter(Boolean).join('.') : ''
-        return `${location ? `${location}: ` : ''}${typeof record.msg === 'string' ? record.msg : JSON.stringify(item)}`
-      }
-      return String(item)
-    }).filter(Boolean)
-    if (messages.length) return messages.join(' ')
-  }
-  if (detail && typeof detail === 'object') return JSON.stringify(detail)
-  return fallback
-}
 
-function readStorage<T>(key: string, fallback: T): T {
-  try {
-    const stored = window.localStorage.getItem(storageKey(key))
-    return stored ? JSON.parse(stored) as T : fallback
-  } catch {
-    return fallback
-  }
-}
 
-function writeStorage(key: string, value: unknown) {
-  try {
-    window.localStorage.setItem(storageKey(key), JSON.stringify(value))
-  } catch {
-    return
-  }
-}
 
-async function backendAuth(endpoint: 'signup' | 'signin', payload: Record<string, string>) {
-  const headers = new Headers({ 'Content-Type': 'application/json' })
-  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
-  const response = await fetch(`${backendUrl}/api/auth/${endpoint}`, { method: 'POST', headers, body: JSON.stringify(payload), credentials: 'include' })
-  const data = await response.json().catch(() => ({})) as { user?: { id: string; name: string; email: string; role: Role; mobile_number?: string; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }; detail?: string }
-  if (!response.ok) throw new Error(formatApiDetail(data.detail, `Backend ${endpoint} failed`))
-  const user = data.user
-  if (!user) throw new Error('Backend returned an incomplete authentication response')
-  return { user }
-}
 
-async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers)
-  headers.set('Content-Type', 'application/json')
-  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
-  const response = await fetch(`${backendUrl}${path}`, { ...options, headers, credentials: 'include' })
-  const data = await response.json().catch(() => ({})) as T & { detail?: string }
-  if (!response.ok) throw new Error(formatApiDetail(data.detail, `Request failed (${response.status})`))
-  return data
-}
 
-function accountFromBackend(user: { id: string; name: string; email: string; role: Role; mobile_number?: string | null; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }): Account {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    mobileNumber: user.mobile_number ?? undefined,
-    emailVerified: user.email_verified,
-    mobileVerified: user.mobile_verified,
-    reminderConsent: user.reminder_consent,
-    preferredReminderChannel: user.preferred_reminder_channel,
-    timezone: user.timezone,
-    role: user.role,
-    lastLocation: null,
-  }
-}
 
-function formatCoordinates(location: LiveLocation | null) {
-  if (!location) return 'Location not set'
-  return `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
-}
 
-function locationContextFromAddress(address: Record<string, string> = {}, label = ''): LocationContext {
-  return {
-    label: label || [address.city || address.town || address.village || address.municipality || address.suburb, address.state, address.country].filter(Boolean).join(', ') || 'Selected map location',
-    country: address.country,
-    state: address.state || address.province || address.region,
-    district: address.state_district || address.district || address.county,
-    city: address.city || address.town || address.village || address.municipality || address.suburb,
-    postcode: address.postcode,
-  }
-}
 
-function mapEmbedUrl(location: LiveLocation | null) {
-  if (!location) return ''
-  const delta = 0.025
-  const west = location.longitude - delta
-  const east = location.longitude + delta
-  const south = location.latitude - delta
-  const north = location.latitude + delta
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${west}%2C${south}%2C${east}%2C${north}&layer=mapnik&marker=${location.latitude}%2C${location.longitude}`
-}
 
-function syncLocationToBackend(location: LiveLocation) {
-  return apiFetch('/api/location/sync', {
-    method: 'POST',
-    body: JSON.stringify({ latitude: location.latitude, longitude: location.longitude, accuracy: location.accuracy, updated_at: location.updatedAt, label: location.place?.label, country: location.place?.country, state: location.place?.state, district: location.place?.district }),
-  })
-}
 
-function formatValue(value: number, config: ParameterConfig) {
-  return value.toFixed(config.precision)
-}
 
-function getStatus(value: number, config: ParameterConfig): Status {
-  if (config.standard.direction === 'range') {
-    const lower = config.standard.lower ?? config.min
-    const upper = config.standard.upper ?? config.max
-    if (value >= lower && value <= upper) return 'within'
-    if (value >= lower - 1 && value <= upper + 1) return 'marginal'
-    return 'exceeds'
-  }
-  if (config.standard.direction === 'high') {
-    return value <= config.standard.good ? 'within' : value <= config.standard.warn ? 'marginal' : 'exceeds'
-  }
-  return value >= config.standard.good ? 'within' : value >= config.standard.warn ? 'marginal' : 'exceeds'
-}
 
-function classFromValues(values: Record<string, number>) {
-  const pH = values.pH
-  const pHIndex = 100 * Math.max(0, Math.max(6.5 - pH, pH - 8.5)) / 2
-  const indices = [
-    Math.max(0, pHIndex),
-    100 * Math.abs(values.TDS_mg_L) / 500,
-    100 * Math.abs(values.turbidity_ntu) / 5,
-    100 * Math.abs(values.temperature_c - 25) / 15,
-  ]
-  const weights = [0.25, 0.25, 0.25, 0.25]
-  const wqi = indices.reduce((total, index, position) => total + index * weights[position], 0) / weights.reduce((total, weight) => total + weight, 0)
-  const label = wqi <= 25 ? 'Excellent' : wqi <= 50 ? 'Good' : wqi <= 75 ? 'Poor' : wqi <= 100 ? 'Very poor' : 'Unsuitable'
-  // This client-side preview applies the documented screening formula, but it
-  // is not a calibrated probability estimate from the trained artifact.
-  return { label, confidence: null }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const navItems: { id: Page; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
   { id: 'overview', label: 'Home dashboard', icon: LayoutDashboard },

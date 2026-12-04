@@ -1,0 +1,51 @@
+import type { Account, LiveLocation, Role } from "../types/domain";
+import { formatApiDetail } from "../utils";
+
+export const backendUrl = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+
+export async function backendAuth(endpoint: 'signup' | 'signin', payload: Record<string, string>) {
+  const headers = new Headers({ 'Content-Type': 'application/json' })
+  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
+  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
+  const response = await fetch(`${backendUrl}/api/auth/${endpoint}`, { method: 'POST', headers, body: JSON.stringify(payload), credentials: 'include' })
+  const data = await response.json().catch(() => ({})) as { user?: { id: string; name: string; email: string; role: Role; mobile_number?: string; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }; detail?: string }
+  if (!response.ok) throw new Error(formatApiDetail(data.detail, `Backend ${endpoint} failed`))
+  const user = data.user
+  if (!user) throw new Error('Backend returned an incomplete authentication response')
+  return { user }
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+  headers.set('Content-Type', 'application/json')
+  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
+  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
+  const response = await fetch(`${backendUrl}${path}`, { ...options, headers, credentials: 'include' })
+  const data = await response.json().catch(() => ({})) as T & { detail?: string }
+  if (!response.ok) throw new Error(formatApiDetail(data.detail, `Request failed (${response.status})`))
+  return data
+}
+
+export function accountFromBackend(user: { id: string; name: string; email: string; role: Role; mobile_number?: string | null; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }): Account {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    mobileNumber: user.mobile_number ?? undefined,
+    emailVerified: user.email_verified,
+    mobileVerified: user.mobile_verified,
+    reminderConsent: user.reminder_consent,
+    preferredReminderChannel: user.preferred_reminder_channel,
+    timezone: user.timezone,
+    role: user.role,
+    lastLocation: null,
+  }
+}
+
+export function syncLocationToBackend(location: LiveLocation) {
+  return apiFetch('/api/location/sync', {
+    method: 'POST',
+    body: JSON.stringify({ latitude: location.latitude, longitude: location.longitude, accuracy: location.accuracy, updated_at: location.updatedAt, label: location.place?.label, country: location.place?.country, state: location.place?.state, district: location.place?.district }),
+  })
+}
+
