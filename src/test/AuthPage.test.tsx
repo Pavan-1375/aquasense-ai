@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import AuthPage from '../pages/AuthPage'
 
-const backendAuth = vi.fn()
+const { backendAuth } = vi.hoisted(() => ({ backendAuth: vi.fn() }))
 vi.mock('../api/client', () => ({ backendAuth, accountFromBackend: (user: unknown) => user }))
 
 describe('AuthPage', () => {

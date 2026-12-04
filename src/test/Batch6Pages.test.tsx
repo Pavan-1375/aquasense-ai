@@ -12,6 +12,6 @@ const parameters = [{ key: 'pH', name: 'pH', unit: 'pH', precision: 2 }]
 describe('Batch 6 pages', () => {
   it('changes history range', () => { render(<HistoryPage values={{ pH: 7.3 }} location={null} selectedStation={null} parameterConfig={parameters} PageHeader={Header} />); fireEvent.click(screen.getByRole('button', { name: '7 days' })); expect(screen.getByText('7d')).toBeInTheDocument() })
   it('loads notification preferences', async () => { render(<NotificationsPage account={{ id: 'a', name: 'A', email: 'a@test.local', role: 'user', lastLocation: null }} PageHeader={Header} />); expect(await screen.findByText('Paused')).toBeInTheDocument() })
-  it('renders reports and export controls', () => { render(<ReportsPage PageHeader={Header} />); expect(screen.getByRole('heading', { name: 'Reports and exports' })).toBeInTheDocument(); expect(screen.getByText('Export CSV')).toBeInTheDocument() })
+  it('renders reports and export controls', () => { render(<ReportsPage PageHeader={Header} />); expect(screen.getByRole('heading', { name: 'Reports and exports' })).toBeInTheDocument(); expect(screen.getByRole('button', { name: /^Export CSV$/ })).toBeInTheDocument() })
   it('renders map through the injected map primitive', () => { const LiveMap = () => <div>map primitive</div>; render(<MapPage location={null} geoStatus="idle" requestLocation={vi.fn()} onSelectLocation={vi.fn()} onSelectStation={vi.fn()} accounts={[]} PageHeader={Header} LiveMap={LiveMap} />); expect(screen.getByText('map primitive')).toBeInTheDocument() })
 })
