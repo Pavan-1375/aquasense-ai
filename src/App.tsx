@@ -66,6 +66,7 @@ import EducationPageView from './pages/EducationPage'
 import HelpPageView from './pages/HelpPage'
 import PrivacyTermsPageView from './pages/PrivacyTermsPage'
 import AccessDeniedPageView from './pages/AccessDeniedPage'
+import ProfilePageView from './pages/ProfilePage'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
 import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
@@ -389,7 +390,7 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
           {page === 'help' && <HelpPageView PageHeader={PageHeader} />}
           {page === 'privacy' && <PrivacyTermsPageView kind="privacy" PageHeader={PageHeader} />}
           {page === 'terms' && <PrivacyTermsPageView kind="terms" PageHeader={PageHeader} />}
-          {page === 'profile' && <ProfilePage account={currentAccount} onAccountUpdate={onAccountUpdate} />}
+          {page === 'profile' && <ProfilePageView account={currentAccount} onAccountUpdate={onAccountUpdate} PageHeader={PageHeader} />}
           {page === 'admin' && (currentAccount.role === 'admin' ? <AdminPage accounts={accounts} currentAccountId={currentAccount.id} /> : <AccessDeniedPageView PageHeader={PageHeader} />)}
         </div>
       </main>
