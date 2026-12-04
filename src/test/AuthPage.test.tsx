@@ -11,7 +11,7 @@ describe('AuthPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }))
     expect(screen.getByRole('heading', { name: 'Create your AquaSense account' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter your email and password')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your email to continue.')
   })
 
   it('submits sign in through the mocked backend client', async () => {
