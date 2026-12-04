@@ -7,10 +7,19 @@ backend/*.db
 backend/*.sqlite
 backend/*.sqlite3
 .env
+.env.*
+!.env.example
+!.env.production.example
 backend/.env
 *.log
 *.tmp
 *.pyc
 *.zip
+*.tsbuildinfo
+*.docx
+*.pptx
+*.pdf
 archify-test/
 
+# Local secrets and generated uploads
+uploads/
