@@ -63,7 +63,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './styles.css'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
-import { accountFromBackend, apiFetch, backendAuth, backendUrl, syncLocationToBackend } from './api/client'
+import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
 
 // Replace this profile with model.feature_names_in_ and the serialized model metadata.

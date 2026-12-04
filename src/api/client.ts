@@ -1,7 +1,17 @@
-import type { Account, LiveLocation, Role } from "../types/domain";
+import type { Account, HistoricalGroundwaterRow, LiveLocation, Role } from "../types/domain";
 import { formatApiDetail } from "../utils";
 
 export const backendUrl = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+
+export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
+  const response = await fetch("/data/groundwater_required_columns.csv");
+  if (!response.ok) throw new Error("Historical dataset unavailable");
+  const lines = (await response.text()).trim().split(/\r?\n/).slice(1);
+  return lines.map((line) => {
+    const parts = line.split(",").map((value) => value.replace(/^"|"$/g, ""));
+    return { station_name: parts[0], state: parts[1], district: parts[2], latitude: Number(parts[3]), longitude: Number(parts[4]), measured_at: parts[5], groundwater_level_m: Number(parts[6]), source_period: parts[7] };
+  }).filter((row) => row.station_name && Number.isFinite(row.latitude) && Number.isFinite(row.longitude) && Number.isFinite(row.groundwater_level_m));
+}
 
 export async function backendAuth(endpoint: 'signup' | 'signin', payload: Record<string, string>) {
   const headers = new Headers({ 'Content-Type': 'application/json' })
