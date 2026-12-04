@@ -25,4 +25,13 @@ describe('AuthPage', () => {
     expect(backendAuth).toHaveBeenCalledWith('signin', expect.objectContaining({ email: 'pavan@example.com' }))
     expect(onAuthenticated).toHaveBeenCalled()
   })
+
+  it('requests password recovery through the mocked fetch API', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: 'Reset instructions sent' }), { status: 200 })))
+    render(<AuthPage accounts={[]} onAuthenticated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'pavan@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send recovery instructions' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Reset instructions sent')
+  })
 })
