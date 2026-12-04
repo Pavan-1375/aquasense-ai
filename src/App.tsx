@@ -67,6 +67,7 @@ import HelpPageView from './pages/HelpPage'
 import PrivacyTermsPageView from './pages/PrivacyTermsPage'
 import AccessDeniedPageView from './pages/AccessDeniedPage'
 import ProfilePageView from './pages/ProfilePage'
+import SettingsPageView from './pages/SettingsPage'
 import type { Account, AuthMode, DashboardSnapshot, HistoricalGroundwaterRow, LiveLocation, LocationContext, LocationSearchResult, Page, ParameterConfig, QualityUpdate, Role, SelectedStation, Status, Theme } from './types/domain'
 import { accountFromBackend, apiFetch, backendAuth, backendUrl, loadHistoricalGroundwater, syncLocationToBackend } from './api/client'
 import { classFromValues, formatCoordinates, formatValue, getStatus, locationContextFromAddress, mapEmbedUrl, readStorage, storageKey, writeStorage } from './utils'
@@ -386,7 +387,7 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
           {page === 'map' && <MapLocationsPage location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSelectStation={selectStation} accounts={accounts} />}
           {page === 'reports' && <ReportsPage />}
           {page === 'education' && <EducationPageView PageHeader={PageHeader} />}
-          {page === 'settings' && <SettingsPageV2 account={currentAccount} theme={theme} onThemeChange={setTheme} location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSignOut={onSignOut} />}
+          {page === 'settings' && <SettingsPageView account={currentAccount} theme={theme} onThemeChange={setTheme} location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSignOut={onSignOut} modelProfile={modelProfile} parameterConfig={parameterConfig} PageHeader={PageHeader} />}
           {page === 'help' && <HelpPageView PageHeader={PageHeader} />}
           {page === 'privacy' && <PrivacyTermsPageView kind="privacy" PageHeader={PageHeader} />}
           {page === 'terms' && <PrivacyTermsPageView kind="terms" PageHeader={PageHeader} />}
