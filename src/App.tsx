@@ -175,6 +175,7 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
   const [theme, setTheme] = useState<Theme>(() => readStorage<Theme>('theme-v3', 'dark'))
   const [themePromptOpen, setThemePromptOpen] = useState(() => !window.localStorage.getItem(storageKey('theme-v3')))
   const [accountOpen, setAccountOpen] = useState(false)
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false)
   const [location, setLocation] = useState<LiveLocation | null>(() => currentAccount.lastLocation ?? readStorage<LiveLocation | null>('selected-map-location', null))
   const [selectedStation, setSelectedStation] = useState<SelectedStation | null>(() => readStorage<SelectedStation | null>('selected-station', null))
   const [trackingLocation, setTrackingLocation] = useState(false)
@@ -363,7 +364,11 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
         </div>
         <nav className="nav-list" aria-label="Main navigation">
           <span className="nav-section-label">Workspace</span>
-          {navItems.filter(({ id }) => id !== 'admin' || currentAccount.role === 'admin').map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={17} /><span>{label}</span>{id === 'alerts' && <span className="nav-count">3</span>}</button>)}
+          {navItems.filter(({ id }) => ['overview', 'live', 'quality', 'level', 'admin'].includes(id) && (id !== 'admin' || currentAccount.role === 'admin')).map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={17} /><span>{label}</span>{id === 'alerts' && <span className="nav-count">3</span>}</button>)}
+          <button className={`nav-item nav-more-trigger ${moreToolsOpen || !['overview', 'live', 'quality', 'level', 'admin', 'settings'].includes(page) ? 'active' : ''}`} onClick={() => setMoreToolsOpen((open) => !open)} aria-expanded={moreToolsOpen}>
+            <MoreHorizontal size={17} /><span>More tools</span><ChevronDown size={14} className={moreToolsOpen ? 'rotate-icon' : ''} />
+          </button>
+          {moreToolsOpen && <div className="nav-sublist">{navItems.filter(({ id }) => !['overview', 'live', 'quality', 'level', 'admin'].includes(id)).map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item nav-subitem ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={16} /><span>{label}</span>{id === 'alerts' && <span className="nav-count">3</span>}</button>)}</div>}
           <span className="nav-section-label secondary-label">System</span>
           <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}><Settings size={17} /><span>Settings</span></button>
         </nav>
