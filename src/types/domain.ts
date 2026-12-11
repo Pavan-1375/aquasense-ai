@@ -34,7 +34,7 @@ export type LocationSearchResult = {
 export type HistoricalGroundwaterRow = { station_name: string; state: string; district: string; latitude: number; longitude: number; measured_at: string; groundwater_level_m: number; source_period: string }
 export type SelectedStation = { station_name: string; state: string; district: string; latitude: number; longitude: number }
 
-async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
+export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
   const response = await fetch('/data/groundwater_required_columns.csv')
   if (!response.ok) throw new Error('Historical dataset unavailable')
   const lines = (await response.text()).trim().split(/\r?\n/).slice(1)

@@ -1,7 +1,13 @@
 import type { Account, HistoricalGroundwaterRow, LiveLocation, Role } from "../types/domain";
 import { formatApiDetail } from "../utils";
 
-export const backendUrl = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+// Keep local development explicit, but make preview/production usable even if
+// Vercel has not injected VITE_API_URL yet.
+export const backendUrl = import.meta.env.VITE_API_URL ?? (
+  import.meta.env.DEV
+    ? "http://127.0.0.1:8000"
+    : "https://aquasense-api-production-bd2c91ed.up.railway.app"
+);
 
 export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
   const response = await fetch("/data/groundwater_required_columns.csv");
