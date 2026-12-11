@@ -390,7 +390,7 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
             {accountOpen && <AccountMenu account={currentAccount} theme={theme} onThemeChange={setTheme} onSignOut={onSignOut} onClose={() => setAccountOpen(false)} />}
           </div>
         </header>
-        <div className="content-wrap">
+        <div className="content-wrap page-transition" key={page}>
           {(['level', 'history', 'devices', 'map'] as Page[]).includes(page) && selectedStation && <StationContextPanel station={selectedStation} />}
           {page === 'overview' && <DashboardPageView navigate={navigate} prediction={prediction} dashboard={dashboard} values={values} location={location} geoStatus={geoStatus} requestLocation={requestLocation} onSelectLocation={selectMapLocation} onSelectStation={selectStation} role={currentAccount.role} updates={updates} onReviewUpdate={reviewUpdate} accounts={accounts} PageHeader={PageHeader} LiveMap={LiveMap} AdminUpdatePanel={AdminUpdatePanel} />}
           {page === 'live' && <LiveMonitoringPageView location={location} geoStatus={geoStatus} requestLocation={requestLocation} role={currentAccount.role} PageHeader={PageHeader} />}
