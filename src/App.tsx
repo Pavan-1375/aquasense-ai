@@ -112,7 +112,7 @@ const initialValues: Record<string, number> = {
 function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   const links: Array<[string, Page]> = eyebrow === 'Iot · live monitoring' ? [['Submit proof', 'submit'], ['Review queue', 'admin'], ['Reports', 'reports']] : eyebrow === 'Groundwater · level' ? [['Live monitoring', 'live'], ['History', 'history'], ['Reports', 'reports']] : eyebrow === 'Documents · reports' ? [['Groundwater intelligence', 'level'], ['History', 'history']] : eyebrow === 'Water quality · screening' ? [['Submit reading', 'submit'], ['Live monitoring', 'live']] : eyebrow === 'Operations · alerts' ? [['Administration', 'admin']] : []
   const jump = (page: Page) => window.dispatchEvent(new CustomEvent('aquasense:navigate', { detail: page }))
-  return <><div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="page-header-actions">{links.map(([label, page]) => <button className="button ghost small" key={page} onClick={() => jump(page)}>{label} <ArrowUpRight size={13}/></button>)}{action}</div></div>{eyebrow === 'Iot · live monitoring' && <><BottleStudyPanel /><StudyIntelligencePanel /></>}</>
+  return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div><div className="page-header-actions">{links.map(([label, page]) => <button className="button ghost small" key={page} onClick={() => jump(page)}>{label} <ArrowUpRight size={13}/></button>)}{action}</div></div>
 }
 
 
@@ -145,23 +145,14 @@ function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; 
 
 
 const navItems: { id: Page; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
-  { id: 'overview', label: 'Home dashboard', icon: LayoutDashboard },
-  { id: 'live', label: 'Live monitoring', icon: Radio },
-  { id: 'quality', label: 'Water quality', icon: Activity },
-  { id: 'submit', label: 'Submit monitoring data', icon: ClipboardCheck },
-  { id: 'submissions', label: 'My submissions', icon: History },
-  { id: 'level', label: 'Groundwater intelligence', icon: Gauge },
-  { id: 'advisor', label: 'Water advisor', icon: MessageSquare },
-  { id: 'history', label: 'History & analytics', icon: RefreshCw },
-  { id: 'devices', label: 'Devices & stations', icon: Zap },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'live', label: 'Live telemetry', icon: Radio },
+  { id: 'quality', label: 'Quality screening', icon: Activity },
+  { id: 'level', label: 'Groundwater', icon: Gauge },
+  { id: 'submit', label: 'Submissions', icon: ClipboardCheck },
+  { id: 'history', label: 'Analytics', icon: RefreshCw },
   { id: 'alerts', label: 'Alerts', icon: Bell },
-  { id: 'notifications', label: 'Notifications', icon: Send },
-  { id: 'map', label: 'Map & locations', icon: MapPinned },
   { id: 'reports', label: 'Reports', icon: FileText },
-  { id: 'education', label: 'Education & resources', icon: CircleHelp },
-  { id: 'help', label: 'Help & support', icon: CircleHelp },
-  { id: 'profile', label: 'User profile', icon: Users },
-  { id: 'admin', label: 'Administration', icon: ShieldCheck },
 ]
 
 function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { accounts: Account[]; currentAccount: Account; onAccountUpdate: (patch: Partial<Account>) => void; onSignOut: () => void }) {
@@ -364,11 +355,11 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
         </div>
         <nav className="nav-list" aria-label="Main navigation">
           <span className="nav-section-label">Workspace</span>
-          {navItems.filter(({ id }) => ['overview', 'live', 'quality', 'level', 'admin'].includes(id) && (id !== 'admin' || currentAccount.role === 'admin')).map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={17} /><span>{label}</span>{id === 'alerts' && <span className="nav-count">3</span>}</button>)}
+          {navItems.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={17} /><span>{label}</span></button>)}
           <button className={`nav-item nav-more-trigger ${moreToolsOpen || !['overview', 'live', 'quality', 'level', 'admin', 'settings'].includes(page) ? 'active' : ''}`} onClick={() => setMoreToolsOpen((open) => !open)} aria-expanded={moreToolsOpen}>
             <MoreHorizontal size={17} /><span>More tools</span><ChevronDown size={14} className={moreToolsOpen ? 'rotate-icon' : ''} />
           </button>
-          {moreToolsOpen && <div className="nav-sublist">{navItems.filter(({ id }) => !['overview', 'live', 'quality', 'level', 'admin'].includes(id)).map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item nav-subitem ${page === id ? 'active' : ''}`} onClick={() => navigate(id)}><Icon size={16} /><span>{label}</span>{id === 'alerts' && <span className="nav-count">3</span>}</button>)}</div>}
+          {moreToolsOpen && <div className="nav-sublist">{([['devices', 'Devices', Zap], ['map', 'Map & locations', MapPinned], ['admin', 'Review queue', ShieldCheck], ['settings', 'Settings', Settings]] as const).filter(([id]) => id !== 'admin' || currentAccount.role === 'admin').map(([id, label, Icon]) => <button key={id} className={`nav-item nav-subitem ${page === id ? 'active' : ''}`} onClick={() => navigate(id as Page)}><Icon size={16} /><span>{label}</span></button>)}</div>}
           <span className="nav-section-label secondary-label">System</span>
           <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}><Settings size={17} /><span>Settings</span></button>
         </nav>
