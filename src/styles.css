@@ -725,13 +725,13 @@ textarea { min-height: 84px; resize: vertical; }
   filter: grayscale(0.85) contrast(1.06) brightness(0.86);
 }
 .leaflet-control-zoom a { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
-.map-canvas { position: relative; overflow: hidden; margin: 0 22px; border-radius: var(--r); border: 1px solid var(--border-soft); }
+.map-canvas { position: relative; display: flex; flex-direction: column; overflow: hidden; margin: 0 22px; border-radius: var(--r); border: 1px solid var(--border-soft); }
 .map-canvas .leaflet-map { width: 100%; height: 360px; z-index: 0; }
 .map-canvas.fullscreen .leaflet-map { height: calc(100vh - 230px); min-height: 440px; }
 .map-chip { position: absolute; z-index: 500; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--border); color: var(--text); font: 500 11px/1.2 var(--mono); }
 .map-live-badge { left: 10px; bottom: 10px; }
-.map-user-count { right: 10px; top: 10px; }
-.map-location-actions { position: absolute; right: 10px; bottom: 10px; z-index: 500; display: flex; gap: 6px; }
+.map-user-count { right: 12px; top: 12px; max-width: calc(100% - 24px); white-space: normal; text-align: right; line-height: 1.35; }
+.map-location-actions { position: static; order: 3; z-index: 500; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 10px 12px; margin: 0; background: var(--surface); border-top: 1px solid var(--border-soft); }
 .map-search-wrap { position: relative; z-index: 600; padding: 0 22px 12px; }
 .map-search-form { display: flex; align-items: center; gap: 8px; padding: 4px 5px 4px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
 .map-search-form input { border: 0 !important; box-shadow: none !important; padding: 6px 0 !important; background: transparent !important; }
@@ -774,12 +774,18 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
 .map-layer-buttons, .map-select-buttons { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px; border-radius: 999px; background: var(--surface); }
 .map-layer-buttons button, .map-select-buttons button { border: 0; border-radius: 999px; padding: 8px 13px; background: transparent; color: var(--muted); font: 600 12px var(--font); }
 .map-layer-buttons button.selected, .map-select-buttons button.selected { background: var(--accent); color: var(--on-accent); }
-.map-location-actions { gap: 8px; margin-top: 8px; }
+.map-location-actions { gap: 8px; }
 .map-control-button { border-radius: 999px; padding: 8px 12px; }
 .parameter-statuses { display: grid; gap: 8px; margin: 18px 22px; padding: 14px; border: 1px solid var(--border-soft); border-radius: 18px; background: var(--surface-2); }
 .status-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; min-height: 38px; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
 .status-line > span:first-child { color: var(--muted); font-size: 13px; }
 .status-line .status-pill { min-width: 78px; text-align: center; }
+.insight-copy { margin: 0 24px 18px; max-width: 58ch; color: var(--muted); line-height: 1.7; }
+.admin-update { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 6px 14px; padding: 12px 10px; border-top: 1px solid var(--border-soft); }
+.update-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); font: 600 11px var(--mono); }
+.update-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; line-height: 1.35; }
+.update-copy strong, .update-copy span { overflow-wrap: anywhere; }
+.update-copy span { color: var(--muted); font-size: 12px; }
 .pin-drag-dot.is-dragging { transform: scale(1.32) translateY(-4px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
 
 /* ─── Popovers, Modals, Drawers & Consent ─────────────────────────────── */
