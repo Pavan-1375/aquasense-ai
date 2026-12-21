@@ -768,6 +768,10 @@ textarea { min-height: 84px; resize: vertical; }
 .auth-card { background: var(--surface); box-shadow: 0 18px 50px rgba(0,0,0,.08); }
 input, select, textarea { border-radius: 13px; background: var(--surface-2); }
 .button, .icon-button, .text-button { border-radius: 999px; }
+.filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px; margin: 4px 0 18px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--surface-2); width: fit-content; max-width: 100%; }
+.filter { border: 0; border-radius: 999px; padding: 9px 16px; background: transparent; color: var(--muted); font: 600 12px var(--font); white-space: nowrap; }
+.filter:hover { background: var(--surface); color: var(--text); }
+.filter.active { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-sm); }
 .auth-card { border-radius: 30px; padding: clamp(26px, 4vw, 40px); }
 .auth-card input { min-height: 46px; padding-inline: 15px; }
 .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 22px 0; padding: 8px; border: 1px solid var(--border-soft); border-radius: 18px; background: var(--surface-2); }
@@ -780,6 +784,21 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
 .status-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; min-height: 38px; padding: 8px 10px; border-radius: 12px; background: var(--surface); }
 .status-line > span:first-child { color: var(--muted); font-size: 13px; }
 .status-line .status-pill { min-width: 78px; text-align: center; }
+.submission-location-note { display: flex; align-items: center; gap: 12px; margin: 20px 24px; padding: 14px 16px; border: 1px solid var(--border-soft); border-radius: 16px; background: var(--surface-2); }
+.submission-location-note > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.submission-location-note span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.submission-field { display: flex; flex-direction: column; gap: 7px; margin: 0 24px 18px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.submission-section { margin: 18px 24px 0; padding: 20px; border: 1px solid var(--border-soft); border-radius: 20px; background: var(--surface-2); }
+.submission-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.submission-section-heading h2 { margin: 3px 0 0; font-size: 17px; }
+.submission-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.submission-field { margin: 0; }
+.proof-dropzone { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px; border: 1px dashed var(--border); border-radius: 16px; color: var(--muted); cursor: pointer; }
+.proof-dropzone span { color: var(--text); font-weight: 600; }
+.proof-dropzone small { width: 100%; margin-left: 28px; color: var(--muted-2); }
+.proof-dropzone input { display: none; }
+.submission-section textarea { width: 100%; margin-top: 14px; }
+.submission-submit { margin: 20px 24px 24px; }
 .insight-copy { margin: 0 24px 18px; max-width: 58ch; color: var(--muted); line-height: 1.7; }
 .admin-update { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 6px 14px; padding: 12px 10px; border-top: 1px solid var(--border-soft); }
 .update-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); font: 600 11px var(--mono); }
@@ -879,6 +898,10 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
   .page-header { flex-direction: column; align-items: flex-start; }
   .metric-grid, .metric-grid.three, .metric-grid.two { grid-template-columns: 1fr 1fr; }
   .parameter-grid, .form-grid.two, .submission-workflow, .suitability-grid { grid-template-columns: 1fr; }
+  .submission-grid { grid-template-columns: 1fr; }
+  .submission-section { margin-inline: 14px; padding: 16px; }
+  .submission-location-note, .submission-field { margin-inline: 14px; }
+  .submission-submit { margin-inline: 14px; }
   .submission-step { border-right: 0; border-bottom: 1px solid var(--border-soft); }
   .submission-step:last-child { border-bottom: 0; }
   .submission-actions { flex-direction: column; align-items: stretch; }
