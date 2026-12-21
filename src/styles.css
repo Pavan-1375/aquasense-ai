@@ -772,8 +772,9 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
 .filter { border: 0; border-radius: 999px; padding: 9px 16px; background: transparent; color: var(--muted); font: 600 12px var(--font); white-space: nowrap; }
 .filter:hover { background: var(--surface); color: var(--text); }
 .filter.active { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-sm); }
-.auth-card { border-radius: 30px; padding: clamp(26px, 4vw, 40px); }
+.auth-card { width: min(420px, calc(100% - 56px)); border-radius: 30px; padding: clamp(24px, 3vw, 34px); }
 .auth-card input { min-height: 46px; padding-inline: 15px; }
+.auth-submit { display: flex; width: min(210px, 100%); min-height: 44px; margin: 6px auto 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--accent); border-radius: 999px; padding: 10px 20px; background: var(--accent); color: var(--on-accent); font: 600 13px var(--font); cursor: pointer; }
 .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 22px 0; padding: 8px; border: 1px solid var(--border-soft); border-radius: 18px; background: var(--surface-2); }
 .map-layer-buttons, .map-select-buttons { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px; border-radius: 999px; background: var(--surface); }
 .map-layer-buttons button, .map-select-buttons button { border: 0; border-radius: 999px; padding: 8px 13px; background: transparent; color: var(--muted); font: 600 12px var(--font); }
@@ -910,7 +911,7 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
   .map-canvas .leaflet-map { height: 300px; }
   .auth-shell { grid-template-columns: 1fr; }
   .auth-hero { padding: 30px 20px; }
-  .auth-card { width: calc(100% - 28px); }
+  .auth-card { width: calc(100% - 36px); }
   .consent-banner { flex-wrap: wrap; left: 12px; right: 12px; bottom: 12px; }
   .consent-banner span { flex-basis: 100%; }
 }
