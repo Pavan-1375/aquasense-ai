@@ -41,7 +41,7 @@ def signup(payload: UserCreate, response: Response, db: Session = Depends(get_db
     cross_site = settings.app_env.lower() == "production"
     response.set_cookie("aquasense_session", token, httponly=True, secure=cross_site, samesite="none" if cross_site else "lax", max_age=604800, path="/")
     response.set_cookie("aquasense_csrf", csrf, httponly=False, secure=cross_site, samesite="none" if cross_site else "lax", max_age=604800, path="/")
-    return AuthResponse(user=as_user(user, contact))
+    return AuthResponse(user=as_user(user, contact), csrf_token=csrf)
 
 
 @router.post("/auth/signin", response_model=AuthResponse)
@@ -54,7 +54,7 @@ def signin(payload: SignIn, response: Response, db: Session = Depends(get_db)) -
     cross_site = settings.app_env.lower() == "production"
     response.set_cookie("aquasense_session", token, httponly=True, secure=cross_site, samesite="none" if cross_site else "lax", max_age=604800, path="/")
     response.set_cookie("aquasense_csrf", csrf, httponly=False, secure=cross_site, samesite="none" if cross_site else "lax", max_age=604800, path="/")
-    return AuthResponse(user=as_user(user, db.query(UserContact).filter(UserContact.user_id == user.id).first()))
+    return AuthResponse(user=as_user(user, db.query(UserContact).filter(UserContact.user_id == user.id).first()), csrf_token=csrf)
 
 
 @router.post("/auth/forgot-password")

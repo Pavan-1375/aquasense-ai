@@ -8,6 +8,7 @@ export const backendUrl = import.meta.env.VITE_API_URL ?? (
     ? "http://127.0.0.1:8000"
     : "https://aquasense-api-production-bd2c91ed.up.railway.app"
 );
+let csrfToken: string | null = null;
 
 export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
   const response = await fetch("/data/groundwater_required_columns.csv");
@@ -21,10 +22,12 @@ export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwater
 
 export async function backendAuth(endpoint: 'signup' | 'signin', payload: Record<string, string>) {
   const headers = new Headers({ 'Content-Type': 'application/json' })
-  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
   const response = await fetch(`${backendUrl}/api/auth/${endpoint}`, { method: 'POST', headers, body: JSON.stringify(payload), credentials: 'include' })
-  const data = await response.json().catch(() => ({})) as { user?: { id: string; name: string; email: string; role: Role; mobile_number?: string; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }; detail?: string }
+  const data = await response.json().catch(() => ({})) as { user?: { id: string; name: string; email: string; role: Role; mobile_number?: string; email_verified?: boolean; mobile_verified?: boolean; reminder_consent?: boolean; preferred_reminder_channel?: 'email' | 'sms' | 'both'; timezone?: string }; csrf_token?: string; detail?: string }
+  csrfToken = data.csrf_token ?? csrfToken
+  const cookieCsrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
+  const requestCsrf = cookieCsrf ? decodeURIComponent(cookieCsrf) : csrfToken
+  if (requestCsrf) headers.set('X-CSRF-Token', requestCsrf)
   if (!response.ok) throw new Error(formatApiDetail(data.detail, `Backend ${endpoint} failed`))
   const user = data.user
   if (!user) throw new Error('Backend returned an incomplete authentication response')
@@ -33,9 +36,10 @@ export async function backendAuth(endpoint: 'signup' | 'signin', payload: Record
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
-  headers.set('Content-Type', 'application/json')
-  const csrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
-  if (csrf) headers.set('X-CSRF-Token', decodeURIComponent(csrf))
+  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  const cookieCsrf = document.cookie.split('; ').find((item) => item.startsWith('aquasense_csrf='))?.split('=')[1]
+  const requestCsrf = csrfToken ?? (cookieCsrf ? decodeURIComponent(cookieCsrf) : null)
+  if (requestCsrf) headers.set('X-CSRF-Token', requestCsrf)
   const response = await fetch(`${backendUrl}${path}`, { ...options, headers, credentials: 'include' })
   const data = await response.json().catch(() => ({})) as T & { detail?: string }
   if (!response.ok) throw new Error(formatApiDetail(data.detail, `Request failed (${response.status})`))

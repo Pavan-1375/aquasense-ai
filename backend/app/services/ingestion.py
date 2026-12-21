@@ -38,8 +38,6 @@ def save_measurement_with_key(db: Session, payload: MeasurementIn, source: str =
         raise HTTPException(status_code=422, detail="Measurement timestamp is too far in the future")
     duplicate = db.query(Measurement).filter(Measurement.device_id == payload.device_id, Measurement.timestamp == timestamp).first()
     if duplicate:
-        duplicate.quality_status = "duplicate"
-        db.commit()
         raise HTTPException(status_code=409, detail="Duplicate reading for this device and timestamp")
     stale = timestamp < now - timedelta(hours=get_settings().stale_measurement_hours)
     station = db.get(Station, device.station_id) if device.station_id else None

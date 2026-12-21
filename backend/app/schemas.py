@@ -82,6 +82,7 @@ class UserOut(BaseModel):
 class AuthResponse(BaseModel):
     token: str | None = None
     user: UserOut
+    csrf_token: str | None = None
 
 
 class ForgotPassword(BaseModel):

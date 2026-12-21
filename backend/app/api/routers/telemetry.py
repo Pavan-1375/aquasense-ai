@@ -84,7 +84,7 @@ def live_measurements_preview(limit: int = Query(default=20, ge=1, le=100), db: 
 async def measurements_socket(websocket: WebSocket) -> None:
     # Authenticate from the HttpOnly cookie; never put bearer tokens in URLs.
     token = websocket.cookies.get("aquasense_session")
-    from ..db import SessionLocal
+    from ...db import SessionLocal
     db = SessionLocal()
     try:
         session = db.get(SessionToken, token) if token else None

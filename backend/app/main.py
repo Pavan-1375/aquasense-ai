@@ -17,6 +17,15 @@ from .services.rate_limit import limiter
 
 
 settings = get_settings()
+_record_factory = logging.getLogRecordFactory()
+
+def _safe_record_factory(*args, **kwargs):
+    record = _record_factory(*args, **kwargs)
+    if not hasattr(record, "request_id"):
+        record.request_id = "-"
+    return record
+
+logging.setLogRecordFactory(_safe_record_factory)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s request_id=%(request_id)s %(message)s")
 logger = logging.getLogger("aquasense.api")
 app = FastAPI(title="AquaSense AI API", version="0.1.0", description="Validated water-quality and groundwater monitoring API", docs_url=None if settings.app_env.lower() == "production" else "/docs", redoc_url=None if settings.app_env.lower() == "production" else "/redoc", openapi_url=None if settings.app_env.lower() == "production" else "/openapi.json")
