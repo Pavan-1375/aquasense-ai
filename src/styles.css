@@ -11,10 +11,10 @@
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --bg: #f4f4f4;
-  --surface: #ffffff;
-  --surface-2: #efefef;
-  --surface-3: #e4e4e4;
-  --surface-hover: #f7f7f7;
+  --surface: #eeeeec;
+  --surface-2: #e7e7e4;
+  --surface-3: #ddddda;
+  --surface-hover: #f2f2f0;
   --text: #111111;
   --muted: #5c5c5c;
   --muted-2: #767676;
@@ -29,7 +29,7 @@
   --rail-2: #181818;
   --rail-text: #bdbdbd;
   --rail-muted: #7e7e7e;
-  --rail-active-bg: #ffffff;
+  --rail-active-bg: #e9e4d8;
   --rail-active-fg: #0c0c0c;
 
   --green: #2c6e49;
@@ -37,9 +37,9 @@
   --red: #a43c2c;
   --blue: #4a5568;
 
-  --r-lg: 14px;
-  --r: 10px;
-  --r-sm: 6px;
+  --r-lg: 22px;
+  --r: 15px;
+  --r-sm: 10px;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 20px 56px rgba(0, 0, 0, 0.16);
 
@@ -752,6 +752,22 @@ textarea { min-height: 84px; resize: vertical; }
 .station-map-pin { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #111; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #fff; color: #111; font: 700 12px/1 var(--mono); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
 .station-map-pin span { transform: rotate(45deg); display: block; }
 .pin-drag-dot { width: 18px; height: 18px; border-radius: 50%; background: #ffffff; border: 3px solid #111111; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease; }
+
+/* Softer workspace surfaces: rounded, breathable, and never card-grid harsh. */
+.panel, .metric-card, .auth-card, .auth-preview-card, .modal-card, .account-popover,
+.drawer-panel, .submission-workflow, .pdf-preview-sheet, .address-picker, .map-canvas,
+.settings-panel, .profile-card, .verification-panel, .prediction-panel, .sensor-panel {
+  border-radius: 22px;
+}
+.panel-heading { padding: 22px 24px 16px; }
+.metric-grid, .overview-grid, .quality-layout, .settings-grid, .profile-grid, .form-grid { gap: 20px; }
+.table-row, .device-row, .list-row { border-radius: 12px; margin: 4px 10px; border-bottom: 0; }
+.table-row.table-head { margin-bottom: 0; border-radius: 12px 12px 0 0; }
+.parameter-tile, .suitability, .diag-msg, .diag-prompt { border-radius: 16px; }
+.auth-shell { background: var(--bg); }
+.auth-card { background: var(--surface); box-shadow: 0 18px 50px rgba(0,0,0,.08); }
+input, select, textarea { border-radius: 13px; background: var(--surface-2); }
+.button, .icon-button, .text-button { border-radius: 999px; }
 .pin-drag-dot.is-dragging { transform: scale(1.32) translateY(-4px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
 
 /* ─── Popovers, Modals, Drawers & Consent ─────────────────────────────── */
