@@ -63,14 +63,14 @@ async def request_context(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception:
-        logger.exception("Unhandled request failure", extra={"request_id": request_id})
+        logger.exception("Unhandled request failure request_id=%s", request_id)
         raise
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if settings.app_env.lower() == "production": response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    logger.info("%s %s -> %s in %.1fms", request.method, request.url.path, response.status_code, (perf_counter() - started) * 1000, extra={"request_id": request_id})
+    logger.info("%s %s -> %s in %.1fms request_id=%s", request.method, request.url.path, response.status_code, (perf_counter() - started) * 1000, request_id)
     return response
 
 
