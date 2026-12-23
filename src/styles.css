@@ -866,6 +866,7 @@ input, select, textarea { border-radius: 13px; background: var(--surface-2); }
 .auth-feature-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .auth-feature-row span { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 99px; background: #171717; border: 1px solid rgba(255, 255, 255, 0.08); color: #cfcfcf; font-size: 12px; }
 .auth-card { align-self: center; width: min(460px, calc(100% - 40px)); margin: 28px auto; padding: clamp(22px, 4vw, 34px); background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--r-lg); }
+.auth-card .eyebrow { color: #52666a; }
 .auth-card-header { display: flex; justify-content: space-between; gap: 12px; }
 .auth-card h2 { font-size: 22px; margin-top: 4px; }
 .auth-subtitle { margin-top: 8px; color: var(--muted); font-size: 13px; }

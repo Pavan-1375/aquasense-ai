@@ -264,16 +264,9 @@ function App({ accounts, currentAccount, onAccountUpdate, onSignOut }: { account
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 })
   }
 
-  useEffect(() => {
-    if (!navigator.geolocation) return
-    if (!navigator.permissions) { requestLocation(); return }
-    void navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
-      // Prompt once on first use; after permission is granted, keep the site
-      // synchronized automatically. A denied permission remains user-controlled.
-      if (permission.state !== 'denied') requestLocation()
-      permission.onchange = () => { if (permission.state === 'granted') requestLocation() }
-    }).catch(() => requestLocation())
-  }, [])
+  // Location is requested explicitly from the map/settings controls. This
+  // avoids an automatic browser timeout before the user has chosen a site and
+  // keeps manual map/address selection available when GPS is unavailable.
 
   const selectMapLocation = (nextLocation: LiveLocation) => {
     setTrackingLocation(false)
