@@ -29,7 +29,15 @@ logging.setLogRecordFactory(_safe_record_factory)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s request_id=%(request_id)s %(message)s")
 logger = logging.getLogger("aquasense.api")
 app = FastAPI(title="AquaSense AI API", version="0.1.0", description="Validated water-quality and groundwater monitoring API", docs_url=None if settings.app_env.lower() == "production" else "/docs", redoc_url=None if settings.app_env.lower() == "production" else "/redoc", openapi_url=None if settings.app_env.lower() == "production" else "/openapi.json")
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    # Keep the explicit production origin list and the current approved preview.
+    allow_origin_regex=r"https://aquasense-8dkyo8mhg-pavankumar130705-9331s-projects\.vercel\.app$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(router)
 reminder_task: asyncio.Task | None = None
 
