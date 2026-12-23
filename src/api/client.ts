@@ -1,13 +1,11 @@
 import type { Account, HistoricalGroundwaterRow, LiveLocation, Role } from "../types/domain";
 import { formatApiDetail } from "../utils";
 
-// Keep local development explicit, but make preview/production usable even if
-// Vercel has not injected VITE_API_URL yet.
-export const backendUrl = import.meta.env.VITE_API_URL ?? (
-  import.meta.env.DEV
-    ? "http://127.0.0.1:8000"
-    : "https://aquasense-api-production-bd2c91ed.up.railway.app"
-);
+// Production is pinned to the deployed Render API. A stale Vercel environment
+// variable (for example an expired ngrok tunnel) must not break the app.
+export const backendUrl = import.meta.env.PROD
+  ? "https://aquasense-api-demo.onrender.com"
+  : (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000");
 let csrfToken: string | null = null;
 
 export async function loadHistoricalGroundwater(): Promise<HistoricalGroundwaterRow[]> {
