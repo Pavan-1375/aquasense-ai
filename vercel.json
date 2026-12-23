@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/backend/:path*",
+      "destination": "https://aquasense-api-demo.onrender.com/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

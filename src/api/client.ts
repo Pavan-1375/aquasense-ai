@@ -4,7 +4,7 @@ import { formatApiDetail } from "../utils";
 // Production is pinned to the deployed Render API. A stale Vercel environment
 // variable (for example an expired ngrok tunnel) must not break the app.
 export const backendUrl = import.meta.env.PROD
-  ? "https://aquasense-api-demo.onrender.com"
+  ? "/backend"
   : (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000");
 let csrfToken: string | null = null;
 
